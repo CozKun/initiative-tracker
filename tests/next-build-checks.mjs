@@ -148,4 +148,47 @@ export async function runNextBuildChecks(page, url, out, check) {
     await page.screenshot({path:path.join(out,'effects-narrow.png')});
     await panel.getByRole('button',{name:'Close effect panel',exact:true}).click();
     check('effect panel can be moved and stays inside a narrow viewport');
+
+    await page.setViewportSize({ width: 720, height: 600 });
+    await page.goto(url + '?tracker-drawer');
+    const setInitiative = page.getByRole('button', { name: 'Set player initiative', exact: true });
+    assert.equal(await setInitiative.count(), 0);
+    await page.evaluate(() => {
+        const { Creature, plugin, tracker } = fixture;
+        const aria = new Creature({ name: 'Aria', player: true }, 18);
+        aria.active = true;
+        tracker.set([aria, new Creature({ name: 'Guard' }, 14), new Creature({ name: 'Borin', player: true }, 6)]);
+        const save = plugin.saveSettings.bind(plugin);
+        window.initiativeSaves = 0;
+        plugin.saveSettings = () => { window.initiativeSaves++; return save(); };
+    });
+    await setInitiative.click();
+    const editor = page.getByRole('dialog', { name: 'Set player initiative', exact: true });
+    const aria = editor.getByRole('spinbutton', { name: 'Initiative for Aria', exact: true });
+    const borin = editor.getByRole('spinbutton', { name: 'Initiative for Borin', exact: true });
+    const apply = editor.getByRole('button', { name: 'Apply initiative', exact: true });
+    assert.deepEqual(await editor.locator('.initiative-row > span:first-child').allTextContents(), ['Aria', 'Borin']);
+    assert.ok(await aria.evaluate(input => document.activeElement === input));
+    await aria.fill('');
+    assert.ok(await apply.isDisabled());
+    await aria.fill('0');
+    await aria.press('Tab');
+    assert.ok(await borin.evaluate(input => document.activeElement === input));
+    await borin.fill('21');
+    assert.deepEqual(await editor.locator('.initiative-row > span:first-child').allTextContents(), ['Aria', 'Borin']);
+    assert.deepEqual(await page.evaluate(() => fixture.tracker.getOrderedCreatures().map(c => c.initiative)), [18, 14, 6]);
+    await apply.click();
+    await editor.waitFor({ state: 'detached' });
+    assert.deepEqual(await page.evaluate(() => ({
+        order: fixture.tracker.getOrderedCreatures().map(c => [c.name, c.initiative, !!c.active]),
+        saved: fixture.plugin.data.state.creatures.map(c => c.initiative),
+        saves: window.initiativeSaves
+    })), { order: [['Borin', 21, false], ['Guard', 14, false], ['Aria', 0, true]], saved: [0, 14, 21], saves: 1 });
+    await setInitiative.click();
+    await borin.fill('9');
+    await borin.press('Escape');
+    await editor.waitFor({ state: 'detached' });
+    assert.ok(await setInitiative.evaluate(button => document.activeElement === button));
+    assert.equal(await page.evaluate(() => window.initiativeSaves), 1);
+    check('player initiative entries keep a fixed order and save together while preserving the active combatant');
 }

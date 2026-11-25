@@ -22,6 +22,7 @@
     import type InitiativeTracker from "src/main";
     import { tracker } from "../stores/tracker";
     import { tooltip } from "src/ui/tooltip";
+    import PlayerInitiative from "./PlayerInitiative.svelte";
 
     const { state, data, logFile, sort, party, ordered } = tracker;
 
@@ -32,6 +33,13 @@
     const plugin = getContext<InitiativeTracker>("plugin");
 
     const dispatch = createEventDispatcher();
+    let editingPlayerInitiative = false;
+    let playerInitiativeButton: HTMLButtonElement;
+
+    function closePlayerInitiative() {
+        editingPlayerInitiative = false;
+        playerInitiativeButton?.focus();
+    }
 
     const open = (evt: MouseEvent) => {
         const menu = new Menu();
@@ -251,6 +259,10 @@
         {:else}
             <button type="button" class="mod-cta" disabled={!$ordered.length} on:click={() => tracker.setState(true)}><span use:icon={PLAY} aria-hidden="true" /> Start combat</button>
         {/if}
+        {#if $ordered.some((creature) => creature.player)}
+            <button type="button" aria-haspopup="dialog" aria-expanded={editingPlayerInitiative}
+                bind:this={playerInitiativeButton} on:click={() => editingPlayerInitiative = true}>Set player initiative</button>
+        {/if}
     </div>
     <div class="clean">
         <button type="button" on:click={() => dispatch('add-creatures')}>Add</button>
@@ -265,6 +277,10 @@
         <button type="button" use:icon={"ellipsis-vertical"} use:tooltip={{text:"More tracker actions",label:"More tracker actions"}} on:click={open} />
     </div>
 </div>
+
+{#if editingPlayerInitiative}
+    <PlayerInitiative on:close={closePlayerInitiative} />
+{/if}
 
 <style>
     .buttons {

@@ -237,8 +237,24 @@ export async function runCommunityChecks(page, browser, url, out, check) {
     await enterNumber(touch,add,'Initiative',['0']);
     await add.getByRole('button',{name:'Add to encounter',exact:true}).tap();
     assert.deepEqual(await touch.evaluate(()=>fixture.get(fixture.tracker).filter(c=>c.name==='Tablet recruit').map(c=>[c.hp,c.initiative])),[[8,0],[8,0]]);
-    assert.deepEqual(errors,[]);await context.close();
     check('tablet keypad handles lower-row quick HP, signed decimal initiative and adding two combatants with fixed numeric values');
+
+    await touch.setViewportSize({ width: 390, height: 500 });
+    await touch.evaluate(() => {
+        const { Creature, tracker } = fixture;
+        tracker.set([new Creature({ name: 'First player', player: true }, 18), new Creature({ name: 'Second player', player: true }, 10)]);
+    });
+    await touch.getByRole('button', { name: 'Set player initiative', exact: true }).tap();
+    const initiatives = touch.getByRole('dialog', { name: 'Set player initiative', exact: true });
+    await enterNumber(touch, initiatives, 'Initiative for First player', ['Minus sign', '2', 'Decimal point', '5']);
+    await enterNumber(touch, initiatives, 'Initiative for Second player', ['0']);
+    assert.deepEqual(await touch.evaluate(() => fixture.tracker.getOrderedCreatures().map(c => c.initiative)), [18, 10]);
+    await initiatives.getByRole('button', { name: 'Apply initiative', exact: true }).tap();
+    await initiatives.waitFor({ state: 'detached' });
+    assert.deepEqual(await touch.evaluate(() => fixture.tracker.getOrderedCreatures().map(c => c.initiative)), [0, -2.5]);
+    assert.deepEqual(errors, []);
+    await context.close();
+    check('the touch keypad enters signed decimals and zero in the fixed-order player initiative panel');
 
     await page.goto(url+'?tracker-drawer');
     const desktopName=page.getByRole('button',{name:'Open statblock: Goblin 1',exact:true});
