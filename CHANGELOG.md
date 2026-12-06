@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file. See [standa
 
 ## Coz Initiative Tracker Community Edition
 
+### 13.0.26
+
+Added **Set player initiative** beside **Start combat**. Enter the party’s rolls in a fixed list and choose **Apply initiative** to update the tracker in one go.
+
+* Player rows stay in place while you enter rolls. The tracker sorts after Apply and keeps the active combatant.
+* Use Tab to move between players on desktop, or use the built-in number keypad on touch.
+* Cancel or press Escape to discard the draft.
+
 ### 13.0.25
 
 Fixed an issue where the Encounter Builder could show every player's level but calculate difficulty for only part of the party.
