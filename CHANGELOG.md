@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. See [standa
 
 ## Coz Initiative Tracker Community Edition
 
+### 13.0.27
+
+* The Encounter Builder and Player View use icons built into Obsidian.
+* Initiative Tracker Settings no longer fetches a donation image. Jeremy Valentine's attribution and voluntary support link are in the README.
+
 ### 13.0.26
 
 Added **Set player initiative** beside **Start combat**. Enter the party’s rolls in a fixed list and choose **Apply initiative** to update the tracker in one go.

@@ -1,6 +1,6 @@
 import { ItemView, type ViewStateResult, WorkspaceLeaf } from "obsidian";
 import type InitiativeTracker from "src/main";
-import { BUILDER_VIEW } from "../utils";
+import { BUILDER_ICON, BUILDER_VIEW } from "../utils";
 
 import Builder from "./view/Builder.svelte";
 import { encounter } from "./stores/encounter";
@@ -89,7 +89,7 @@ export default class BuilderView extends ItemView {
         return "Encounter Builder";
     }
     getIcon(): string {
-        return BUILDER_VIEW;
+        return BUILDER_ICON;
     }
     getViewType(): string {
         return BUILDER_VIEW;

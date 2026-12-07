@@ -10,6 +10,7 @@ import {
 } from "obsidian";
 
 import {
+    BUILDER_ICON,
     BUILDER_VIEW,
     Conditions,
     CREATURE_TRACKER_VIEW,
@@ -791,7 +792,7 @@ export default class InitiativeTracker extends Plugin {
     setBuilderIcon() {
         if (this.data.builder.sidebarIcon) {
             this._builderIcon = this.addRibbonIcon(
-                BUILDER_VIEW,
+                BUILDER_ICON,
                 "Initiative Tracker Encounter Builder",
                 () => {
                     this.addBuilderView();

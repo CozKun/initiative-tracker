@@ -13,6 +13,7 @@
         FORWARD,
         GROUP,
         NEW,
+        PLAYER_VIEW_ICON,
         PLAY,
         REDO,
         RollPlayerInitiativeBehavior,
@@ -272,7 +273,7 @@
             <button type="button" use:icon={"file-signature"} use:tooltip={{text:"Open log file",label:"Open log file"}} on:click={openLogFile} />
         {/if}
         {#if desktop}
-            <button type="button" use:icon={"view"} use:tooltip={{text:"Open player view",label:"Open player view"}} on:click={() => dispatch("player-view")} />
+            <button type="button" use:icon={PLAYER_VIEW_ICON} use:tooltip={{text:"Open player view",label:"Open player view"}} on:click={() => dispatch("player-view")} />
         {/if}
         <button type="button" use:icon={"ellipsis-vertical"} use:tooltip={{text:"More tracker actions",label:"More tracker actions"}} on:click={open} />
     </div>
