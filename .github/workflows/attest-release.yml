@@ -1,0 +1,46 @@
+name: Attest Community Edition release
+
+on:
+    release:
+        types: [published]
+
+permissions:
+    contents: read
+
+jobs:
+    attest:
+        if: github.repository == 'CozKun/initiative-tracker-community-edition' && !github.event.release.prerelease
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            id-token: write
+            attestations: write
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+              with:
+                  node-version: '20.20.2'
+            - name: Build the tagged release
+              run: |
+                  npm ci --ignore-scripts --no-audit --no-fund
+                  npm run build:stable
+            - name: Check that the rebuilt files match the published release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  RELEASE_TAG: ${{ github.event.release.tag_name }}
+              run: |
+                  published="$RUNNER_TEMP/initiative-tracker-release"
+                  gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir "$published" \
+                      --pattern main.js --pattern styles.css --pattern manifest.json
+                  for asset in main.js styles.css manifest.json; do
+                      cmp "dist/stable/coz-initiative-tracker/$asset" "$published/$asset"
+                  done
+            - name: Attest the verified build
+              uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+              with:
+                  subject-path: |
+                      dist/stable/coz-initiative-tracker/main.js
+                      dist/stable/coz-initiative-tracker/styles.css
+                      dist/stable/coz-initiative-tracker/manifest.json

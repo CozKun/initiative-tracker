@@ -162,6 +162,16 @@ body {
     display: inline-block;
 }
 
+.initiative-tracker-settings .initiative-tracker-section-setting {
+    display: block;
+    padding: 0;
+    border: 0;
+}
+
+.initiative-tracker-settings .initiative-tracker-section-setting > .setting-item-control {
+    display: block;
+}
+
 .initiative-tracker-settings details.initiative-tracker-additional-container > summary {
     display: block;
     list-style: none;

@@ -2,7 +2,7 @@ import { prefersTouchInput, visibleViewport } from "./viewport";
 /** Non-modal panel: remains open while the user opens statblocks elsewhere. */
 export function floatingPanel(node: HTMLElement, { centred = false } = {}) {
     const doc = node.ownerDocument;
-    const win = doc.defaultView!;
+    const win = doc.defaultView;
     const previousFocus = doc.activeElement as HTMLElement;
     doc.body.appendChild(node);
     let left: number, top = 64;

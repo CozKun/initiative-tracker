@@ -26,7 +26,12 @@ export interface SRDMonster {
     bestiary?: boolean;
     player?: boolean;
 
-    [key: string]: any;
+    level?: string | number;
+    xp?: number;
+    stats?: number[];
+    traits?: unknown;
+
+    [key: string]: unknown;
 }
 export interface HomebrewCreature {
     name?: string;
@@ -34,12 +39,13 @@ export interface HomebrewCreature {
     hp?: number;
     ac?: number | string;
     stats?: number[];
+    traits?: unknown;
     source?: string | string[];
     cr?: number | string;
     modifier?: number | number[];
     note?: string;
     path?: string;
-    level?: number;
+    level?: number | string;
     player?: boolean;
     marker?: string;
     builderPlaceholder?: boolean;

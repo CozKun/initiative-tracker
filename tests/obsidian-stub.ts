@@ -6,6 +6,11 @@ export const setIcon = (node: HTMLElement, icon: string) => {
     node.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${shape}</svg>`;
 };
 export const addIcon = () => {};
+HTMLElement.prototype.createSpan = function () {
+    const span = this.ownerDocument.createElement("span");
+    this.append(span);
+    return span;
+};
 export function setTooltip(node: HTMLElement, text: string, options?: {classes?: string[]; delay?: number}) {
     node.setAttribute("aria-label", text);
     node.setAttribute("data-tooltip-classes", options?.classes?.join(" ") ?? "");

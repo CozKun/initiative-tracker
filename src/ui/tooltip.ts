@@ -12,10 +12,9 @@ type TooltipContent = string | { text: string; label?: string };
 export function accessibleName(node: HTMLElement, name: string) {
     const originalLabel = node.getAttribute("aria-label");
     const originalLabelledBy = node.getAttribute("aria-labelledby");
-    const label = node.ownerDocument.createElement("span");
+    const label = node.ownerDocument.body.createSpan();
     label.id = `initiative-region-${getId()}`;
     label.hidden = true;
-    node.ownerDocument.body.append(label);
     const update = (value: string) => {
         label.textContent = value;
         node.removeAttribute("aria-label");
@@ -46,10 +45,9 @@ export function tooltip(node: HTMLElement, content: TooltipContent) {
         // for assistive technology, so the action name needn't become a paragraph.
         if (label && !originalLabelledBy) {
             if (!accessibleLabel) {
-                accessibleLabel = node.ownerDocument.createElement("span");
+                accessibleLabel = node.ownerDocument.body.createSpan();
                 accessibleLabel.id = `initiative-tooltip-${getId()}`;
                 accessibleLabel.hidden = true;
-                node.ownerDocument.body.append(accessibleLabel);
             }
             accessibleLabel.textContent = label;
             node.setAttribute("aria-labelledby", accessibleLabel.id);

@@ -1,6 +1,6 @@
 import { MarkdownRenderChild, Notice, parseYaml } from "obsidian";
 import type InitiativeTracker from "../main";
-import { Creature } from "../utils/creature";
+import { Creature, parsePlayerLevel } from "../utils/creature";
 
 import EncounterUI from "./ui/Encounter.svelte";
 import EncounterTable from "./ui/EncounterTable.svelte";
@@ -117,8 +117,8 @@ export class EncounterParser {
         const xp = params.xp ?? null;
         const playerLevels = players
             .map((p) => this.plugin.getPlayerByName(p))
-            .map((p) => p.level)
-            .filter((p) => p && !isNaN(Number(p)));
+            .map((p) => parsePlayerLevel(p.level))
+            .filter((level) => level !== undefined);
 
         return {
             name,
@@ -296,7 +296,8 @@ export class EncounterParser {
                 display = typeof monster[1] === "string" ? monster[1] : undefined;
             } else if (Array.isArray(monster[0])) {
                 // [Hobgoblin, Jim]
-                const [label, alias]: unknown[] = monster[0];
+                const parts: unknown[] = monster[0];
+                const [label, alias] = parts;
                 name = typeof label === "string" ? label : undefined;
                 display = typeof alias === "string" ? alias : undefined;
             }
@@ -310,7 +311,8 @@ export class EncounterParser {
                         (v) => v == "friend" || v == "friendly" || v == "ally"
                     ) != undefined;
 
-            [hp, ac, mod, xp] = monster
+            const fields: unknown[] = monster;
+            [hp, ac, mod, xp] = fields
                 .slice(1)
                 .filter(
                     (v) =>

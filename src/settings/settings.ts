@@ -6,7 +6,9 @@ import {
     setIcon,
     Setting,
     TextComponent,
-    TFolder
+    TFolder,
+    type SettingDefinitionItem,
+    type SettingDefinitionRender
 } from "obsidian";
 
 import type InitiativeTracker from "../main";
@@ -24,10 +26,11 @@ import {
     RESOLVE_TIES
 } from "../utils";
 import { RpgSystemSetting, getRpgSystem } from "../utils/rpg-system";
-import type { Party } from "./settings.types";
-import type { InputValidate } from "./settings.types";
+import type { InitiativeTrackerData, InputValidate, Party } from "./settings.types";
 import type { Condition } from "src/types/creatures";
 import type { HomebrewCreature } from "src/types/creatures";
+
+type TrackerControl = { name: string; desc: string; render: (setting: Setting) => void };
 
 export default class InitiativeTrackerSettings extends PluginSettingTab {
     constructor(private plugin: InitiativeTracker) {
@@ -47,160 +50,104 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
         operation.then(refresh).catch((error: unknown) => this.plugin.reportFailure(message, error));
     }
 
+    getSettingDefinitions(): SettingDefinitionItem[] {
+        return [
+            ...this.trackerControls(),
+            ...this.sections().map(({ key, name, render }): SettingDefinitionRender => ({
+                name,
+                render: (setting) => {
+                    setting.settingEl.addClass("initiative-tracker-section-setting");
+                    setting.infoEl.hide();
+                    this.mountSection(setting.controlEl, key, render);
+                }
+            }))
+        ];
+    }
+
     display(): void {
         try {
             const { containerEl } = this;
-
             containerEl.empty();
             containerEl.addClass("initiative-tracker-settings");
-
-            this._displayBase(containerEl.createDiv());
-            if (!this.plugin.data.openState) {
-                this.plugin.data.openState = {
-                    battle: true,
-                    player: true,
-                    party: true,
-                    plugin: true,
-                    status: true,
-                    builder: true
-                };
+            for (const { name, desc, render } of this.trackerControls()) {
+                render(new Setting(containerEl).setName(name).setDesc(desc));
             }
-            this._displayBattle(
-                containerEl.createEl("details", {
-                    cls: "initiative-tracker-additional-container",
-                    attr: {
-                        ...(this.plugin.data.openState.battle
-                            ? { open: true }
-                            : {})
-                    }
-                })
-            ).catch((error: unknown) => this.plugin.reportFailure("Could not display combat log settings.", error));
-            this._displayPlayers(
-                containerEl.createEl("details", {
-                    cls: "initiative-tracker-additional-container",
-                    attr: {
-                        ...(this.plugin.data.openState.player
-                            ? { open: true }
-                            : {})
-                    }
-                })
-            );
-            this._displayParties(
-                containerEl.createEl("details", {
-                    cls: "initiative-tracker-additional-container",
-                    attr: {
-                        ...(this.plugin.data.openState.party
-                            ? { open: true }
-                            : {})
-                    }
-                })
-            );
-            this._displayBuilder(
-                containerEl.createEl("details", {
-                    cls: "initiative-tracker-additional-container",
-                    attr: {
-                        ...(this.plugin.data.openState.builder
-                            ? { open: true }
-                            : {})
-                    }
-                })
-            );
-            this._displayStatuses(
-                containerEl.createEl("details", {
-                    cls: "initiative-tracker-additional-container",
-                    attr: {
-                        ...(this.plugin.data.openState.status
-                            ? { open: true }
-                            : {})
-                    }
-                })
-            );
-            this._displayIntegrations(
-                containerEl.createEl("details", {
-                    cls: "initiative-tracker-additional-container",
-                    attr: {
-                        ...(this.plugin.data.openState.plugin
-                            ? { open: true }
-                            : {})
-                    }
-                })
-            );
-
-        } catch (e) {
-            console.error(e);
-            new Notice(
-                "There was an error displaying the settings tab for Obsidian Initiative Tracker."
-            );
+            for (const { key, render } of this.sections()) {
+                this.mountSection(containerEl, key, render);
+            }
+        } catch (error) {
+            this.plugin.reportFailure("Could not display Initiative Tracker settings.", error);
         }
     }
 
-    private _displayBase(containerEl: HTMLDivElement) {
-        containerEl.empty();
-        new Setting(containerEl)
-            .setName("Display Beginner Tips")
-            .setDesc(
-                "Display instructions in the initiative tracker, helping you get used to the workflow."
-            )
-            .addToggle((t) => {
-                t.setValue(this.plugin.data.beginnerTips).onChange(
-                    (v) => {
-                        this.plugin.data.beginnerTips = v;
+    private trackerControls(): Array<TrackerControl> {
+        const toggle = (
+            key: "beginnerTips" | "displayDifficulty" | "showBaseColorColumn" | "condense" | "preferStatblockLink",
+            name: string,
+            desc: string,
+            fallback = false
+        ): TrackerControl => ({
+            name,
+            desc,
+            render: (setting) => {
+                setting.addToggle((control) => {
+                    control.setValue(this.plugin.data[key] ?? fallback).onChange((enabled) => {
+                        this.plugin.data[key] = enabled;
                         this.plugin.saveSettingsWithNotice();
-                    }
-                );
-            });
-        new Setting(containerEl)
-            .setName("Display Encounter Difficulty")
-            .setDesc(
-                "Display encounter difficulty based on creature CR and player level. Creatures without CR or level will not be considered in the calculation."
-            )
-            .addToggle((t) => {
-                t.setValue(this.plugin.data.displayDifficulty).onChange(
-                    (v) => {
-                        this.plugin.data.displayDifficulty = v;
-                        this.plugin.saveSettingsWithNotice();
-                    }
-                );
-            });
-        new Setting(containerEl)
-            .setName("Display Mini Colour Indicators")
-            .setDesc(
-                "Show the Mini Colour Indicator column for bases, rings, tokens, or other miniature identifiers. Turning this off hides the tracker column without removing saved colours."
-            )
-            .addToggle((t) => {
-                t.setValue(
-                    this.plugin.data.showBaseColorColumn ?? true
-                ).onChange((v) => {
-                    this.plugin.data.showBaseColorColumn = v;
-                    this.plugin.saveSettingsWithNotice();
+                    });
                 });
-            });
-        new Setting(containerEl)
-            .setName("Roll Equivalent Creatures Together")
-            .setDesc(
-                "Matching non-player creatures share initiative when rolled. Mini colours are ignored; different modifiers and allies/enemies stay separate. Changing this setting does not reroll existing combat."
-            )
-            .addToggle((t) => {
-                t.setValue(this.plugin.data.condense).onChange((v) => {
-                    this.plugin.data.condense = v;
-                    this.plugin.saveSettingsWithNotice();
-                });
-            });
-
-        new Setting(containerEl)
-            .setName("Embed statblock-link content in the Creature View")
-            .setDesc(
-                "Prefer embedded content from a statblock-link attribute when present. Fall back to the TTRPG plugin if the link is missing and the plugin is enabled."
-            )
-            .addToggle((t) => {
-                t.setValue(this.plugin.data.preferStatblockLink).onChange(
-                    (v) => {
-                        this.plugin.data.preferStatblockLink = v;
-                        this.plugin.saveSettingsWithNotice();
-                    }
-                );
-            });
+            }
+        });
+        return [
+            toggle("beginnerTips", "Display Beginner Tips",
+                "Display instructions in the initiative tracker, helping you get used to the workflow."),
+            toggle("displayDifficulty", "Display Encounter Difficulty",
+                "Display encounter difficulty based on creature CR and player level. Creatures without CR or level will not be considered in the calculation."),
+            toggle("showBaseColorColumn", "Display Mini Colour Indicators",
+                "Show the Mini Colour Indicator column for bases, rings, tokens, or other miniature identifiers. Turning this off hides the tracker column without removing saved colours.", true),
+            toggle("condense", "Roll Equivalent Creatures Together",
+                "Matching non-player creatures share initiative when rolled. Mini colours are ignored; different modifiers and allies/enemies stay separate. Changing this setting does not reroll existing combat."),
+            toggle("preferStatblockLink", "Embed statblock-link content in the Creature View",
+                "Prefer embedded content from a statblock-link attribute when present. Fall back to the TTRPG plugin if the link is missing and the plugin is enabled.")
+        ];
     }
+
+    private sections(): Array<{
+        key: keyof InitiativeTrackerData["openState"];
+        name: string;
+        render: (section: HTMLDetailsElement) => void;
+    }> {
+        return [
+            { key: "battle", name: "Battle", render: (section) => this.renderBattle(section) },
+            { key: "player", name: "Players", render: (section) => this._displayPlayers(section) },
+            { key: "party", name: "Parties", render: (section) => this._displayParties(section) },
+            { key: "builder", name: "Encounters", render: (section) => this._displayBuilder(section) },
+            { key: "status", name: "Statuses", render: (section) => this._displayStatuses(section) },
+            { key: "plugin", name: "Plugin Integrations", render: (section) => this._displayIntegrations(section) }
+        ];
+    }
+
+    private mountSection(
+        container: HTMLElement,
+        key: keyof InitiativeTrackerData["openState"],
+        render: (section: HTMLDetailsElement) => void
+    ) {
+        this.plugin.data.openState ??= {
+            battle: true, player: true, party: true,
+            builder: true, status: true, plugin: true
+        };
+        this.containerEl.addClass("initiative-tracker-settings");
+        const section = container.createEl("details", { cls: "initiative-tracker-additional-container" });
+        section.open = this.plugin.data.openState[key];
+        render(section);
+    }
+
+    private renderBattle(section: HTMLDetailsElement) {
+        this._displayBattle(section).catch((error: unknown) =>
+            this.plugin.reportFailure("Could not display combat log settings.", error)
+        );
+    }
+
     private async _displayBattle(additionalContainer: HTMLDetailsElement) {
         additionalContainer.empty();
         additionalContainer.ontoggle = () => {
@@ -353,7 +300,7 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 modal.onSelect(({ item }) => {
                     this.plugin.data.logFolder = normalizePath(item.path);
                     this.plugin.saveSettingsWithNotice();
-                    this.display();
+                    this.renderBattle(additionalContainer);
                 });
             });
         new Setting(additionalContainer)
@@ -545,12 +492,12 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
         const explanation = additionalContainer.createDiv(
             "initiative-tracker-explanation"
         );
-        explanation.createEl("span", {
+        explanation.createSpan({
             text: "The encounter builder allows you to quickly create encounters that can be saved for later use or immediately launched into a battle."
         });
         explanation.createEl("br");
         explanation.createEl("br");
-        explanation.createEl("span", {
+        explanation.createSpan({
             text: "It can be opened using the sidebar shortcut (if enabled) or by using the Open Encounter Builder command."
         });
         new Setting(additionalContainer)
@@ -570,12 +517,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
             .setName("Encounter difficulty system")
             .setDesc("Choose the encounter calculator and its units (XP, CR or Power). This does not automate the RPG’s combat rules.")
             .addDropdown((d) => {
-                Object.values(RpgSystemSetting).forEach((system) =>
-                    d.addOption(
-                        system,
-                        getRpgSystem(this.plugin, system).displayName
-                    )
-                );
+                for (const system of Object.values(RpgSystemSetting)) {
+                    d.addOption(system, getRpgSystem(this.plugin, system).displayName);
+                }
                 d.setValue(
                     this.plugin.data.rpgSystem ?? RpgSystemSetting.Dnd5e
                 );
@@ -662,12 +606,12 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
         const explanation = additionalContainer.createDiv(
             "initiative-tracker-explanation"
         );
-        explanation.createEl("span", {
+        explanation.createSpan({
             text: "Parties allow you to create different groups of your players. Each player can be a member of multiple parties."
         });
         explanation.createEl("br");
         explanation.createEl("br");
-        explanation.createEl("span", {
+        explanation.createSpan({
             text: "You can set a default party for encounters to use, or specify the party for the encounter in the encounter block. While running an encounter in the tracker, you can change the active party, allowing you to quickly switch which players are in combat."
         });
         new Setting(additionalContainer)

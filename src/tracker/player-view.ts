@@ -1,6 +1,5 @@
 import { ItemView, WorkspaceLeaf } from "obsidian";
 import type InitiativeTracker from "src/main";
-import type { Creature } from "src/utils/creature";
 import { PLAYER_VIEW_ICON, PLAYER_VIEW_VIEW } from "../utils";
 
 import App from "./player/PlayerView.svelte";

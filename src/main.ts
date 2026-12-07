@@ -39,7 +39,7 @@ import { EncounterSuggester } from "./encounter/editor-suggestor";
 import { API } from "./api/api";
 
 import "@javalent/fantasy-statblocks";
-import type { StackRoller } from "@javalent/dice-roller";
+import type { DiceRollerStack } from "./types/dice-roller";
 
 export default class InitiativeTracker extends Plugin {
     api = new API(this);
@@ -49,15 +49,13 @@ export default class InitiativeTracker extends Plugin {
     private lastCombatantLeaf: WorkspaceLeaf | null = null;
     private syncedSettings: SyncedSettings;
     watchers: Map<TFile, HomebrewCreature> = new Map();
-    getRoller(str: string) {
+    getRoller(str: string): DiceRollerStack | null | undefined {
         if (!this.canUseDiceRoller) return;
-        const roller = window.DiceRoller.getRoller(str, "statblock");
-        if (roller === null) return null;
-        return roller as StackRoller;
+        return window.DiceRoller?.getRoller?.(str, "statblock");
     }
     get canUseDiceRoller() {
         if (window.DiceRoller != null) {
-            if (!window.DiceRoller.getRoller) {
+            if (typeof window.DiceRoller.getRoller !== "function") {
                 new Notice(
                     "Please update Dice Roller to the latest version to use with Initiative Tracker."
                 );
@@ -208,7 +206,9 @@ export default class InitiativeTracker extends Plugin {
                     name
                 ) as SRDMonster;
             }
-        } catch (e) {}
+        } catch (error) {
+            console.warn("Initiative Tracker could not look up", name, "in Fantasy Statblocks.", error);
+        }
         return null;
     }
     getCreatureFromBestiary(name: string) {

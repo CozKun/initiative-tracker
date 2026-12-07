@@ -29,6 +29,15 @@ export function parsePlayerLevel(level: unknown): number | undefined {
         : undefined;
 }
 
+function readCreatureModifier(value: unknown): number | number[] | undefined {
+    if (Array.isArray(value) &&
+        value.every((part: unknown): part is number => typeof part === "number")) {
+        return value;
+    }
+    if (typeof value === "number") return value;
+    if (typeof value === "string" && !isNaN(Number(value))) return Number(value);
+}
+
 export class Creature {
     active: boolean;
     name: string;
@@ -45,7 +54,7 @@ export class Creature {
     hidden: boolean = false;
     max: number;
     current_max: number;
-    level: number;
+    level: number | string;
     player: boolean;
     builderPlaceholder?: boolean;
     status: Set<Condition> = new Set();
@@ -137,10 +146,8 @@ export class Creature {
 
         this.cr = creature.cr;
         this.id = creature.id ?? getId();
-        if ("statblock-link" in creature) {
-            this["statblock-link"] = (creature as any)[
-                "statblock-link"
-            ] as string;
+        if (typeof creature["statblock-link"] === "string") {
+            this["statblock-link"] = creature["statblock-link"];
         }
         if ("hit_dice" in creature && typeof creature.hit_dice == "string") {
             this.hit_dice = creature.hit_dice;
@@ -172,8 +179,8 @@ export class Creature {
         return name.join(" ");
     }
     getStatblockLink(): string {
-        if ("statblock-link" in this) {
-            const value = this["statblock-link"];
+        const value = this["statblock-link"];
+        if (typeof value === "string") {
             return value.startsWith("#")
                 ? `[${this.name}](${this.note}${value})`
                 : value;
@@ -209,19 +216,13 @@ export class Creature {
     }
 
     static from(creature: HomebrewCreature | SRDMonster) {
-        const modifier =
-            "modifier" in creature
-                ? creature.modifier
-                : Math.floor(
-                      (("stats" in creature && creature.stats.length > 1
-                          ? creature.stats[1]
-                          : 10) -
-                          10) /
-                          2
-                  );
+        const dexterity = creature.stats?.[1];
+        const modifier = "modifier" in creature
+            ? readCreatureModifier(creature.modifier)
+            : Math.floor(((dexterity ?? 10) - 10) / 2);
         return new Creature({
             ...creature,
-            modifier: modifier
+            modifier
         });
     }
 

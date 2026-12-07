@@ -4,7 +4,7 @@ import type { Creature } from "src/utils/creature";
 import Creator from "./Creator.svelte";
 import AddCombatant from "./AddCombatant.svelte";
 export class AddCreatureModal extends Modal {
-    private component: Creator | AddCombatant;
+    private component: Pick<Creator, "$destroy" | "$on">;
     onClose() { this.component?.$destroy(); }
     constructor(public plugin: InitiativeTracker, public creature?: Creature) {
         super(plugin.app);

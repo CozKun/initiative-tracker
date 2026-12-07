@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. See [standa
 
 ## Coz Initiative Tracker Community Edition
 
+### 13.1.0
+
+* The five main tracker settings and the six settings sections are discoverable through Settings search on Obsidian 1.13 and later. The original controls remain available from 1.7.4.
+* Tightened how the tracker reads encounter data and optional integrations, including mixed-format levels and malformed statblock fields.
+* Removed the build-only dotenv dependency. Release automation checks the published runtime against a fresh build before generating GitHub attestations.
+
 ### 13.0.30
 
 * Failed encounter saves keep the draft open for retry and preserve the prior saved entry.

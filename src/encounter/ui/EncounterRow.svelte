@@ -11,7 +11,7 @@
     } from "src/utils";
     import { Creature } from "src/utils/creature";
     import CreatureComponent from "./Creature.svelte";
-    import type { StackRoller } from "@javalent/dice-roller";
+    import type { DiceRollerStack } from "src/types/dice-roller";
     import { setContext } from "svelte";
 
     export let name: string = "Encounter";
@@ -28,7 +28,7 @@
     export let rollHP: boolean = plugin.data.rollHP;
 
     let creatureMap: Map<Creature, number> = new Map();
-    const rollerMap: Map<Creature, StackRoller> = new Map();
+    const rollerMap: Map<Creature, DiceRollerStack> = new Map();
     const rpgSystem = getRpgSystem(plugin);
 
     for (let [creature, count] of creatures) {

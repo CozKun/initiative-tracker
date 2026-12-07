@@ -2,7 +2,7 @@
 
 A community fork of Initiative Tracker for **[Obsidian](https://obsidian.md)**, maintained by **[Coz](https://github.com/CozKun)** and focused on running combat at the table: quick HP changes, clearer encounter planning and colour indicators for telling your miniatures apart.
 
-**[Download the latest release](https://github.com/CozKun/initiative-tracker/releases/latest)** · **[Changelog](CHANGELOG.md)** · **[Report an issue](https://github.com/CozKun/initiative-tracker/issues)**
+**[Download the latest release](https://github.com/CozKun/initiative-tracker-community-edition/releases/latest)** · **[Changelog](CHANGELOG.md)** · **[Report an issue](https://github.com/CozKun/initiative-tracker-community-edition/issues)**
 
 ## Credit where it belongs
 
@@ -55,7 +55,7 @@ Community Edition has its own [Obsidian directory listing](https://community.obs
 
 Requires **Obsidian 1.7.4 or newer**.
 
-1. Open [the latest Community Edition release](https://github.com/CozKun/initiative-tracker/releases/latest). Under **Assets**, download the plugin ZIP named `coz-initiative-tracker-<version>.zip`.
+1. Open [the latest Community Edition release](https://github.com/CozKun/initiative-tracker-community-edition/releases/latest). Under **Assets**, download the plugin ZIP named `coz-initiative-tracker-<version>.zip`.
 2. Close Obsidian. Open your vault's `.obsidian/plugins/` folder; create `plugins` if necessary. Your file manager may hide `.obsidian`.
 3. Extract the ZIP into `plugins`. The final layout must contain:
 
@@ -103,7 +103,7 @@ Use creature names available in your bestiary. [Fantasy Statblocks](https://gith
 
 ## Feedback and development
 
-[Open an issue here](https://github.com/CozKun/initiative-tracker/issues) with your plugin version, Obsidian version, theme and reproduction steps. Screenshots are useful for layout issues.
+[Open an issue here](https://github.com/CozKun/initiative-tracker-community-edition/issues) with your plugin version, Obsidian version, theme and reproduction steps. Screenshots are useful for layout issues.
 
 To build from source with Node.js 20 and npm:
 

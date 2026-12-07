@@ -7,7 +7,7 @@ export function popover(node: HTMLElement, options: {
 }) {
     const { anchor, close } = options;
     const doc = anchor.ownerDocument;
-    const win = doc.defaultView!;
+    const win = doc.defaultView;
     const host = node.closest(".modal-container") ?? doc.body;
     host.appendChild(node);
 

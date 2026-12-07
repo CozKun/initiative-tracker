@@ -97,7 +97,9 @@ export class Dnd5eFleeMortalsRpgSystem extends RpgSystem {
 
   isMinion(creature: GenericCreature) {
     const traits = getFromCreatureOrBestiary(this.plugin, creature, c => c && "traits" in c ? c.traits : undefined);
-    return Array.isArray(traits) && traits.some((trait: any) => trait.name === "Minion");
+    return Array.isArray(traits) && traits.some((trait: unknown) =>
+      trait != null && typeof trait === "object" && "name" in trait && trait.name === "Minion"
+    );
   }
 
   getAveragePlayerLevel(playerLevels: number[]): number {

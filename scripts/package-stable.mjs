@@ -8,10 +8,19 @@ if (manifest.id !== "coz-initiative-tracker" || manifest.version.includes("-")) 
 }
 const output = path.resolve("dist/stable", manifest.id);
 await mkdir(output, { recursive: true });
-const files = ["main.js", "styles.css", "manifest.json", "CHANGELOG.md", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.txt"];
+const runtime = ["main.js", "styles.css"];
+const sourceFiles = ["manifest.json", "CHANGELOG.md", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.txt"];
+const files = [...runtime, ...sourceFiles];
 const hashes = {};
 for (const file of files) {
-    await copyFile(file, path.join(output, file));
+    const destination = path.join(output, file);
+    if (sourceFiles.includes(file)) {
+        // Make the packaged text files match across LF and CRLF checkouts.
+        const source = await readFile(file, "utf8");
+        await writeFile(destination, source.replaceAll("\r\n", "\n"));
+    } else {
+        await copyFile(file, destination);
+    }
     hashes[file] = createHash("sha256").update(await readFile(path.join(output, file))).digest("hex");
 }
 await writeFile(path.resolve("dist/stable/checksums.json"), JSON.stringify({ version: manifest.version, files: hashes }, null, 2) + "\n");

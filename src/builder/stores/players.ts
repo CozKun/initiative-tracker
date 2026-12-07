@@ -133,13 +133,13 @@ function createPlayers() {
         set: (item: CombinedPlayer, count: number) =>
             update((players) => {
                 const player = players.find((p) => p == item);
-                player!.count = count;
+                player.count = count;
                 return players;
             }),
         setLevel: (item: CombinedPlayer, level: number) =>
             update((players) => {
                 const player = players.find((p) => p == item);
-                player!.level = level;
+                player.level = level;
                 return players;
             }),
         setTrackerInclusion: (item: GenericPlayer, include: boolean) => update((players) => {
@@ -158,7 +158,7 @@ function createPlayers() {
         toggleEnabled: (item: CombinedPlayer) =>
             update((players) => {
                 const player = players.find((p) => p == item);
-                player!.enabled = !player!.enabled;
+                player.enabled = !player.enabled;
                 return players;
             })
     };
