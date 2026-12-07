@@ -70,18 +70,22 @@ class UndefinedRpgSystem extends RpgSystem {
   systemDifficulties: [string, string, ...string[]] = [DEFAULT_UNDEFINED, DEFAULT_UNDEFINED];
 }
 
+const systems = {
+  [RpgSystemSetting.Dnd5e]: Dnd5eRpgSystem,
+  [RpgSystemSetting.Dnd55e]: Dnd55eRpgSystem,
+  [RpgSystemSetting.Dnd5eLazyGm]: Dnd5eLazyGmRpgSystem,
+  [RpgSystemSetting.Dnd5eCR2Simple]: Dnd5eCr2SimpleRpgSystem,
+  [RpgSystemSetting.Dnd5eFleeMortals]: Dnd5eFleeMortalsRpgSystem,
+  [RpgSystemSetting.Pathfinder2e]: Pathfinder2eRpgSystem
+};
+
 /**
  * Returns the RpgSystem associated with the settings value. If not provided,
  * use the value in the plugin settings.
  */
 export function getRpgSystem(plugin: InitiativeTracker, settingId?: string): RpgSystem {
-  switch (settingId ? settingId : plugin.data.rpgSystem) {
-    case RpgSystemSetting.Dnd5e: return new Dnd5eRpgSystem(plugin);
-    case RpgSystemSetting.Dnd55e: return new Dnd55eRpgSystem(plugin);
-    case RpgSystemSetting.Dnd5eLazyGm: return new Dnd5eLazyGmRpgSystem(plugin);
-    case RpgSystemSetting.Dnd5eCR2Simple: return new Dnd5eCr2SimpleRpgSystem(plugin);
-    case RpgSystemSetting.Dnd5eFleeMortals: return new Dnd5eFleeMortalsRpgSystem(plugin);
-    case RpgSystemSetting.Pathfinder2e: return new Pathfinder2eRpgSystem(plugin);
-  }
-  return new UndefinedRpgSystem();
+  const id = settingId || plugin.data.rpgSystem;
+  if (!Object.hasOwn(systems, id)) return new UndefinedRpgSystem();
+  const System = systems[id as RpgSystemSetting];
+  return new System(plugin);
 }

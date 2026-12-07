@@ -192,4 +192,34 @@ export async function runEncounterPersistenceChecks(page, url, check) {
     });
     assert.deepEqual(rejected, { failed: true, liveAfterFailure: "Existing", diskAfterUnrelatedSave: "Existing", retry: "Overwrite", count: 1 });
     check("a failed staged overwrite does not leak into unrelated saves, and a retry writes one encounter");
+
+    const suggestions = await page.evaluate(() => {
+        const { EncounterSuggester, plugin } = fixture;
+        const suggester = new EncounterSuggester(plugin);
+        const keys = (mapping) => {
+            const lines = ["```encounter", ...(mapping ? [JSON.stringify(mapping)] : []), "", "```"];
+            const cursor = { line: lines.length - 2, ch: 0 };
+            const editor = {
+                getRange: () => lines.slice(0, cursor.line + 1).join("\n"),
+                getValue: () => lines.join("\n"),
+                getLine: (line) => lines[line]
+            };
+            const trigger = suggester.onTrigger(cursor, editor, null);
+            return trigger && suggester.getSuggestions(trigger);
+        };
+        return {
+            initial: keys(),
+            partial: keys({ name: "Bridge", creatures: ["Goblin"], party: "Party", rollHP: false }),
+            explicitPlayers: keys({ players: false }),
+            cleared: keys()
+        };
+    });
+    const allKeys = ["players", "creatures", "party", "rollHP", "name"];
+    assert.deepEqual(suggestions, {
+        initial: allKeys,
+        partial: ["players"],
+        explicitPlayers: ["creatures", "party", "rollHP", "name"],
+        cleared: allKeys
+    });
+    check("encounter suggestions offer every key in an empty block and only missing keys in populated YAML");
 }

@@ -23,6 +23,7 @@
     import { players as builderPlayers } from "../src/builder/stores/players";
     import { expandEncounter, groupEncounterCreatures, encounterBlockCreatures } from "../src/builder/encounter-creatures";
     import { EncounterParser } from "../src/encounter";
+    import { EncounterSuggester } from "../src/encounter/editor-suggestor";
     import { createTable } from "../src/builder/stores/table/table";
     import BestiaryCreature from "../src/builder/view/creatures/Creature.svelte";
     import { SyncedSettings } from "../src/settings/synced-settings";
@@ -59,7 +60,7 @@
     }, revealLeaf() {} } };
     (window as any).app = plugin.app;
     const log: unknown[] = [];
-    tracker.setData(plugin.data);
+    tracker.setData(plugin.data, plugin.app.workspace);
     tracker.setLogger({ reset: () => {}, new: async () => {}, log: (message: unknown) => log.push(message), logUpdate: (message: unknown) => log.push(message), getLogFile: () => null } as any);
     const first = new Creature({ name: "Goblin", hp: 30, ac: 14, baseColor: "#FF0000" });
     const second = new Creature({ name: "Goblin", hp: 30, ac: 14, baseColor: "#0000FF" });
@@ -81,7 +82,7 @@
         showDifficulty = true;
     };
     (window as any).fixture = { tracker, first, second, plugin, log, get, recentColours,
-        dnd55DifficultyScale, systemDifficultyScale, getRpgSystem, setDifficultyScenario, Creature, sharesInitiative, SyncedSettings };
+        dnd55DifficultyScale, systemDifficultyScale, getRpgSystem, setDifficultyScenario, Creature, sharesInitiative, SyncedSettings, EncounterSuggester };
     const builderMode = new URLSearchParams(location.search).has("builder");
     const trackerDrawer = new URLSearchParams(location.search).has("tracker-drawer");
     const catalogueGoblin = { name: "Goblin", hp: 30, ac: 14, cr: "1/4", xp: 50 };

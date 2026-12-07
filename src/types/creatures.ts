@@ -61,11 +61,4 @@ export type Condition = {
     hasAmount?: boolean;
     startingAmount?: number;
     amount?: number;
-} & (
-    | {
-          hasAmount: true;
-          startingAmount: number;
-          amount: number;
-      }
-    | {}
-);
+};

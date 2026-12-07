@@ -16,7 +16,7 @@
     const { name, quickHealth, updateSession } = tracker;
     setContext("plugin", plugin);
 
-    tracker.setData(plugin.data);
+    tracker.setData(plugin.data, plugin.app.workspace);
     tracker.setLogger(new Logger(plugin));
     if (plugin.data.state) {
         plugin.restoreBattle(plugin.data.state, false);

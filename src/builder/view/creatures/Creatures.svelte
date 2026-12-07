@@ -135,7 +135,7 @@
     }
 
     const openFiltersModal = () => {
-        const modal = new FiltersModal($layout, filterStore);
+        const modal = new FiltersModal(plugin.app, $layout, filterStore);
         modal.open();
         modal.onClose = () => {
             if (modal.canceled) return;
@@ -143,7 +143,7 @@
         };
     };
     const openHeadersModal = () => {
-        const modal = new HeadersModal($table.map((t) => t.toState()));
+        const modal = new HeadersModal(plugin.app, $table.map((t) => t.toState()));
         modal.open();
         modal.onClose = () => {
             if (modal.canceled) return;

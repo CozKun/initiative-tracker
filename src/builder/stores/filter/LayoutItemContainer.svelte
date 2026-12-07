@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ExtraButtonComponent, setIcon } from "obsidian";
+    import { ExtraButtonComponent, setIcon, type App } from "obsidian";
     import {
         type BuiltFilterStore,
         FilterType
@@ -13,6 +13,7 @@
     }>();
 
     const filterStore = getContext<BuiltFilterStore>("filterStore");
+    const ownerApp = getContext<App>("initiative-tracker-modal-app");
     const { filters } = filterStore;
 
     export let id: string;
@@ -33,7 +34,7 @@
     };
     const handleEdit = () => {
         if (!filter) return;
-        const modal = new EditFilterModal(filter);
+        const modal = new EditFilterModal(ownerApp, filter);
 
         modal.onClose = () => {
             if (modal.canceled) return;

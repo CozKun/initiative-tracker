@@ -9,7 +9,7 @@ export * from "./icons";
 export * from "./conditions";
 export { getRpgSystem, RpgSystemSetting } from "./rpg-system";
 
-export function convertFraction(s: string | number): number {
+export function convertFraction(s: unknown): number {
     if (typeof s == "number") return s;
     if (typeof s != "string") return null;
     if (!s || s == "undefined" || !s.length) return 0;

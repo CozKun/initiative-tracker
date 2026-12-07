@@ -21,6 +21,7 @@ import {
 import { PLAYER_VIEW_VIEW } from "./utils/constants";
 import type { InitiativeTrackerData } from "./settings/settings.types";
 import { SyncedSettings } from "./settings/synced-settings";
+import { readPlayerNoteFields, unlinkPlayerNote } from "./settings/player-note";
 import type { BuilderState } from "./builder/builder.types";
 import type { InitiativeViewState } from "./tracker/view.types";
 import type { HomebrewCreature } from "./types/creatures";
@@ -426,7 +427,7 @@ export default class InitiativeTracker extends Plugin {
             for (const player of this.data.players) {
                 if (player.path) continue;
                 if (!player.note) continue;
-                const file = await this.app.metadataCache.getFirstLinkpathDest(
+                const file = this.app.metadataCache.getFirstLinkpathDest(
                     player.note,
                     ""
                 );
@@ -450,15 +451,9 @@ export default class InitiativeTracker extends Plugin {
                     const frontmatter: FrontMatterCache =
                         this.app.metadataCache.getFileCache(file)?.frontmatter;
                     if (!frontmatter) return;
-                    for (let player of players) {
-                        const { ac, hp, modifier, level, name } = frontmatter;
-                        player.ac = ac;
-                        player.hp = hp;
-                        player.modifier = modifier;
-                        player.level = level;
-                        player.name = name ? name : player.name;
-                        player["statblock-link"] =
-                            frontmatter["statblock-link"];
+                    for (const player of players) {
+                        const fields = readPlayerNoteFields(frontmatter);
+                        Object.assign(player, fields, { name: fields.name ?? player.name });
 
                         this.playerCreatures.set(
                             player.name,
@@ -467,8 +462,10 @@ export default class InitiativeTracker extends Plugin {
                         if (this.view) {
                             const creature = tracker
                                 .getOrderedCreatures()
-                                .find((c) => c.name == player.name);
+                                .find((c) => c.name === player.name);
                             if (creature) {
+                                creature.level = player.level;
+                                creature["statblock-link"] = player["statblock-link"];
                                 tracker.updateCreatures({
                                     creature,
                                     change: {
@@ -479,6 +476,7 @@ export default class InitiativeTracker extends Plugin {
                             }
                         }
                     }
+                    this.saveSettingsWithNotice();
                 })
             );
             this.registerEvent(
@@ -502,9 +500,15 @@ export default class InitiativeTracker extends Plugin {
                     );
                     if (!players.length) return;
                     for (const player of players) {
-                        player.path = null;
-                        player.note = null;
+                        unlinkPlayerNote(player);
+                        const stored = this.playerCreatures.get(player.name);
+                        if (stored) unlinkPlayerNote(stored);
+                        for (const creature of tracker.getOrderedCreatures()) {
+                            if (creature.player && creature.name === player.name) unlinkPlayerNote(creature);
+                        }
                     }
+                    tracker.updateState();
+                    this.saveSettingsWithNotice();
                 })
             );
         });
@@ -679,6 +683,13 @@ export default class InitiativeTracker extends Plugin {
 
         const view = this.view;
         if (view) {
+            for (const combatant of tracker.getOrderedCreatures()) {
+                if (!combatant.player || combatant.name !== existing.name) continue;
+                combatant.path = player.path;
+                combatant.note = player.note;
+                combatant.level = player.level;
+                combatant["statblock-link"] = player["statblock-link"];
+            }
             tracker.updateState();
         }
 
@@ -712,6 +723,7 @@ export default class InitiativeTracker extends Plugin {
             apply: (data) => this.applySyncedSettings(data),
             write: (data) => this.saveData(data)
         });
+        tracker.setData(this.data, this.app.workspace);
         if (this.data.statuses?.some((c) => !c.id)) {
             for (const condition of this.data.statuses) {
                 condition.id =
@@ -754,7 +766,7 @@ export default class InitiativeTracker extends Plugin {
                 if (!Object.hasOwn(encounters, name)) this.registerCommand(name);
             }
         }
-        tracker.setData(this.data);
+        tracker.setData(this.data, this.app.workspace);
         if (state !== data.state && data.state?.creatures && this.view) {
             this.restoreBattle(data.state, false);
         }

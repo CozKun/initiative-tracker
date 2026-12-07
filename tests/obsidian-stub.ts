@@ -36,9 +36,16 @@ document.addEventListener("mouseover", (event) => {
 document.addEventListener("mouseout", hideTooltip);
 export class Events { on() {} off() {} trigger() {} }
 export class TFile {}
+export class EditorSuggest<T> {
+    constructor(_app: unknown) {}
+}
 export class MarkdownRenderChild {}
 export class Notice { constructor(message: string) { console.info(message); } }
-export const parseYaml = () => ({});
+export const parseYaml = (source: string) => {
+    // JSON provides the mapping and list fixtures needed by the editor test.
+    if (!source.trim()) return null;
+    try { return JSON.parse(source); } catch { return {}; }
+};
 export const stringifyYaml = (value: unknown) => JSON.stringify(value, null, 2);
 export class Modal {
     containerEl = document.createElement("div");

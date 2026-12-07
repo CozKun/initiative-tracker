@@ -79,7 +79,7 @@ export default class TrackerView extends ItemView {
         await leaf.setViewState({
             type: PLAYER_VIEW_VIEW
         });
-        await this.app.workspace.setActiveLeaf(leaf, { focus: true });
+        this.app.workspace.setActiveLeaf(leaf, { focus: true });
         return leaf.view as PlayerView;
     }
     async openPlayerView() {

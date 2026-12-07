@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import sveltePlugin from "esbuild-svelte";
 import sveltePreprocess from "svelte-preprocess";
 import process from "process";
-import builtins from "builtin-modules";
+import { builtinModules } from "node:module";
 import { config } from "dotenv";
 import { filterValidator } from "./scripts/filter-validator.mjs";
 
@@ -28,7 +28,7 @@ const parameters = {
     footer: { js: `/*\n${notices.trim()}\n*/` },
     entryPoints: ["src/main.ts", "src/styles.css"],
     bundle: true,
-    external: ["obsidian", "electron", ...builtins],
+    external: ["obsidian", "electron", ...builtinModules],
     format: "cjs",
     logLevel: "info",
     target: "es2020",

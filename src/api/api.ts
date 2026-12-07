@@ -62,6 +62,8 @@ export class API {
             this.plugin,
             rollHP,
             ...creatures.map((c) => Creature.from(c))
+        ).catch((error: unknown) =>
+            this.plugin.reportFailure("Could not add creatures to Initiative Tracker.", error)
         );
     }
     newEncounter(state?: InitiativeViewState) {

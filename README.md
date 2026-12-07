@@ -10,7 +10,6 @@ This edition builds on the work of **Jeremy Valentine (Javalent)** and the **Obs
 
 * [Original Initiative Tracker repository](https://github.com/Obsidian-TTRPG-Community/initiative-tracker)
 * [Original documentation](https://plugins.javalent.com/it) — useful for shared features; Community Edition controls may differ.
-* [Support Jeremy's work](https://www.buymeacoffee.com/valentine195)
 
 This is an independently maintained fork, not an official release or endorsement from the original maintainers. Please report Community Edition issues **in this repository**. The original [GNU GPL v3 licence](LICENSE) is retained. Tracker controls use Obsidian’s built-in icons. [Third-party notices](THIRD-PARTY-NOTICES.txt) cover the artwork bundled with the bestiary filter.
 
@@ -52,7 +51,7 @@ The 13.0.24 beta passed targeted checks in desktop Obsidian and on an Android ta
 
 ## Install manually
 
-Community Edition is distributed through **GitHub Releases**. It is **not listed in Obsidian's Community plugins directory**; installing the directory's original Initiative Tracker does not install this fork.
+Community Edition has its own [Obsidian directory listing](https://community.obsidian.md/plugins/coz-initiative-tracker). Use **GitHub Releases** for installation while the listing reaches the in-app catalogue. Search for **Initiative Tracker Community Edition** to identify this fork.
 
 Requires **Obsidian 1.7.4 or newer**.
 

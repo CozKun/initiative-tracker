@@ -12,12 +12,12 @@ import {
 import type InitiativeTracker from "../main";
 
 import { PlayerSuggestionModal } from "../utils/suggester";
+import { readPlayerModifier, readPlayerNoteFields, unlinkPlayerNote } from "./player-note";
 import { FileInputSuggest, FolderInputSuggest } from "obsidian-utilities";
 import {
     AC,
     Conditions,
     DEFAULT_UNDEFINED,
-    EDIT,
     HP,
     INITIATIVE,
     OVERFLOW_TYPE,
@@ -33,9 +33,23 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
     constructor(private plugin: InitiativeTracker) {
         super(plugin.app, plugin);
     }
+    private addSectionSummary(section: HTMLDetailsElement, title: string) {
+        const summary = section.createEl("summary");
+        new Setting(summary).setHeading().setName(title);
+        const arrow = summary.createSpan({
+            cls: "initiative-tracker-disclosure-icon",
+            attr: { "aria-hidden": "true" }
+        });
+        setIcon(arrow, "chevron-right");
+    }
+
+    private refreshAfterSave(operation: Promise<void>, refresh: () => void, message: string) {
+        operation.then(refresh).catch((error: unknown) => this.plugin.reportFailure(message, error));
+    }
+
     display(): void {
         try {
-            let { containerEl } = this;
+            const { containerEl } = this;
 
             containerEl.empty();
             containerEl.addClass("initiative-tracker-settings");
@@ -55,7 +69,7 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 containerEl.createEl("details", {
                     cls: "initiative-tracker-additional-container",
                     attr: {
-                        ...(this.plugin.data.openState.player
+                        ...(this.plugin.data.openState.battle
                             ? { open: true }
                             : {})
                     }
@@ -192,9 +206,7 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
         additionalContainer.ontoggle = () => {
             this.plugin.data.openState.battle = additionalContainer.open;
         };
-        const summary = additionalContainer.createEl("summary");
-        new Setting(summary).setHeading().setName("Battle");
-        summary.createDiv("collapser").createDiv("handle");
+        this.addSectionSummary(additionalContainer, "Battle");
         new Setting(additionalContainer)
             .setName("Clamp Minimum HP")
             .setDesc(
@@ -330,13 +342,13 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
             )
             .addText((t) => {
                 t.setValue(this.plugin.data.logFolder);
-                let folders = this.app.vault
+                const folders = this.app.vault
                     .getAllLoadedFiles()
-                    .filter((f) => f instanceof TFolder);
+                    .filter((file): file is TFolder => file instanceof TFolder);
                 const modal = new FolderInputSuggest(
                     this.app,
                     t,
-                    folders as TFolder[]
+                    folders
                 );
                 modal.onSelect(({ item }) => {
                     this.plugin.data.logFolder = normalizePath(item.path);
@@ -367,9 +379,7 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
         additionalContainer.ontoggle = () => {
             this.plugin.data.openState.player = additionalContainer.open;
         };
-        const summary = additionalContainer.createEl("summary");
-        new Setting(summary).setHeading().setName("Players");
-        summary.createDiv("collapser").createDiv("handle");
+        this.addSectionSummary(additionalContainer, "Players");
         new Setting(additionalContainer)
             .setName("Add New Player")
             .setDesc(
@@ -379,18 +389,20 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 let b = button
                     .setTooltip("Add Player")
                     .setButtonText("+")
-                    .onClick(async () => {
+                    .onClick(() => {
                         const modal = new NewPlayerModal(this.plugin);
                         modal.open();
-                        modal.onClose = async () => {
+                        modal.onClose = () => {
                             if (!modal.saved) return;
 
-                            await this.plugin.savePlayer({
-                                ...modal.player,
-                                player: true
-                            });
-
-                            this._displayPlayers(additionalContainer);
+                            this.refreshAfterSave(
+                                this.plugin.savePlayer({
+                                    ...modal.player,
+                                    player: true
+                                }),
+                                () => this._displayPlayers(additionalContainer),
+                                "Could not update the saved player."
+                            );
                         };
                     });
 
@@ -474,24 +486,27 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                     .onClick(() => {
                         const modal = new NewPlayerModal(this.plugin, player);
                         modal.open();
-                        modal.onClose = async () => {
+                        modal.onClose = () => {
                             if (!modal.saved) return;
-                            await this.plugin.updatePlayer(
-                                player,
-                                modal.player
+                            this.refreshAfterSave(
+                                this.plugin.updatePlayer(
+                                    player,
+                                    modal.player
+                                ),
+                                () => this._displayPlayers(additionalContainer),
+                                "Could not update the saved player."
                             );
-
-                            this._displayPlayers(additionalContainer);
                         };
                     });
                 new ExtraButtonComponent(icons.createDiv())
                     .setIcon("trash")
                     .setTooltip("Delete")
-                    .onClick(async () => {
-                        await this.plugin.deletePlayer(player).catch((error: unknown) =>
-                            this.plugin.reportFailure("Could not save the player removal.", error)
+                    .onClick(() => {
+                        this.refreshAfterSave(
+                            this.plugin.deletePlayer(player),
+                            () => this._displayPlayers(additionalContainer),
+                            "Could not save the player removal."
                         );
-                        this._displayPlayers(additionalContainer);
                     });
             }
             for (let [name, player] of this.plugin.statblock_players) {
@@ -524,11 +539,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
     private _displayBuilder(additionalContainer: HTMLDetailsElement) {
         additionalContainer.empty();
         additionalContainer.ontoggle = () => {
-            this.plugin.data.openState.player = additionalContainer.open;
+            this.plugin.data.openState.builder = additionalContainer.open;
         };
-        const summary = additionalContainer.createEl("summary");
-        new Setting(summary).setHeading().setName("Encounters");
-        summary.createDiv("collapser").createDiv("handle");
+        this.addSectionSummary(additionalContainer, "Encounters");
         const explanation = additionalContainer.createDiv(
             "initiative-tracker-explanation"
         );
@@ -592,9 +605,13 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                     .setName(name)
                     .setDesc(
                         createFragment((e) => {
-                            const players = [],
-                                creatures = [];
+                            if (!Array.isArray(encounter?.creatures)) {
+                                e.createSpan({ text: "Unreadable encounter" });
+                                return;
+                            }
+                            const players: string[] = [], creatures: string[] = [];
                             for (const creature of encounter.creatures) {
+                                if (!creature?.name) continue;
                                 if (creature.player) {
                                     players.push(creature.name);
                                 } else {
@@ -625,9 +642,12 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                         })
                     )
                     .addExtraButton((b) => {
-                        b.setIcon("trash").onClick(async () => {
-                            await this.plugin.removeEncounter(name);
-                            this._displayBuilder(additionalContainer);
+                        b.setIcon("trash").onClick(() => {
+                            this.refreshAfterSave(
+                                this.plugin.removeEncounter(name),
+                                () => this._displayBuilder(additionalContainer),
+                                "Could not delete the saved encounter."
+                            );
                         });
                     });
             }
@@ -638,9 +658,7 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
         additionalContainer.ontoggle = () => {
             this.plugin.data.openState.party = additionalContainer.open;
         };
-        const summary = additionalContainer.createEl("summary");
-        new Setting(summary).setHeading().setName("Parties");
-        summary.createDiv("collapser").createDiv("handle");
+        this.addSectionSummary(additionalContainer, "Parties");
         const explanation = additionalContainer.createDiv(
             "initiative-tracker-explanation"
         );
@@ -674,10 +692,10 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 let b = button
                     .setTooltip("Add Party")
                     .setButtonText("+")
-                    .onClick(async () => {
+                    .onClick(() => {
                         const modal = new PartyModal(this.plugin);
                         modal.open();
-                        modal.onClose = async () => {
+                        modal.onClose = () => {
                             if (modal.canceled) return;
                             if (!modal.party.name || !modal.party.name.length)
                                 return;
@@ -700,9 +718,11 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                                 this.plugin.data.parties.push(modal.party);
                             }
 
-                            await this.plugin.saveSettings();
-
-                            this._displayParties(additionalContainer);
+                            this.refreshAfterSave(
+                                this.plugin.saveSettings(),
+                                () => this._displayParties(additionalContainer),
+                                "Could not update the saved party."
+                            );
                         };
                     });
 
@@ -728,7 +748,7 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                         b.setIcon("pencil").onClick(() => {
                             const modal = new PartyModal(this.plugin, party);
                             modal.open();
-                            modal.onClose = async () => {
+                            modal.onClose = () => {
                                 if (modal.canceled) return;
                                 if (
                                     !modal.party.name ||
@@ -764,14 +784,16 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                                     }
                                 }
 
-                                await this.plugin.saveSettings();
-
-                                this._displayParties(additionalContainer);
+                                this.refreshAfterSave(
+                                    this.plugin.saveSettings(),
+                                    () => this._displayParties(additionalContainer),
+                                    "Could not update the saved party."
+                                );
                             };
                         });
                     })
                     .addExtraButton((b) => {
-                        b.setIcon("trash").onClick(async () => {
+                        b.setIcon("trash").onClick(() => {
                             this.plugin.data.parties =
                                 this.plugin.data.parties.filter(
                                     (p) => p.name != party.name
@@ -780,8 +802,11 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                                 this.plugin.data.defaultParty =
                                     this.plugin.data.parties[0]?.name ?? null;
                             }
-                            await this.plugin.saveSettings();
-                            this._displayParties(additionalContainer);
+                            this.refreshAfterSave(
+                                this.plugin.saveSettings(),
+                                () => this._displayParties(additionalContainer),
+                                "Could not save the party removal."
+                            );
                         });
                     });
             }
@@ -792,8 +817,7 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
         additionalContainer.ontoggle = () => {
             this.plugin.data.openState.status = additionalContainer.open;
         };
-        const summary = additionalContainer.createEl("summary");
-        new Setting(summary).setHeading().setName("Statuses");
+        this.addSectionSummary(additionalContainer, "Statuses");
 
         new Setting(additionalContainer)
             .setName("Unconscious Status")
@@ -807,7 +831,6 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 d.setValue(this.plugin.data.unconsciousId);
                 d.onChange((id) => (this.plugin.data.unconsciousId = id));
             });
-        summary.createDiv("collapser").createDiv("handle");
         const add = new Setting(additionalContainer)
             .setName("Add New Status")
             .setDesc("These statuses will be available to apply to creatures.")
@@ -815,9 +838,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 let b = button
                     .setTooltip("Add Status")
                     .setButtonText("+")
-                    .onClick(async () => {
+                    .onClick(() => {
                         const modal = new StatusModal(this.plugin);
-                        modal.onClose = async () => {
+                        modal.onClose = () => {
                             if (modal.canceled) return;
                             if (!modal.status.name) return;
                             if (
@@ -838,8 +861,11 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                             } else {
                                 this.plugin.data.statuses.push(modal.status);
                             }
-                            await this.plugin.saveSettings();
-                            this._displayStatuses(additionalContainer);
+                            this.refreshAfterSave(
+                                this.plugin.saveSettings(),
+                                () => this._displayStatuses(additionalContainer),
+                                "Could not update the saved status."
+                            );
                         };
                         modal.open();
                     });
@@ -851,7 +877,7 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 b
                     .setIcon("reset")
                     .setTooltip("Re-add Default Statuses")
-                    .onClick(async () => {
+                    .onClick(() => {
                         this.plugin.data.statuses = Array.from(
                             new Map(
                                 [
@@ -860,8 +886,11 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                                 ].map((c) => [c.name, c])
                             ).values()
                         );
-                        await this.plugin.saveSettings();
-                        this._displayStatuses(additionalContainer);
+                        this.refreshAfterSave(
+                            this.plugin.saveSettings(),
+                            () => this._displayStatuses(additionalContainer),
+                            "Could not restore the default statuses."
+                        );
                     })
             );
         }
@@ -900,7 +929,7 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 .addExtraButton((b) =>
                     b.setIcon("pencil").onClick(() => {
                         const modal = new StatusModal(this.plugin, status);
-                        modal.onClose = async () => {
+                        modal.onClose = () => {
                             if (modal.canceled) return;
                             if (!modal.status.name) return;
                             this.plugin.data.statuses.splice(
@@ -931,14 +960,17 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                                     );
                                 }
                             }
-                            await this.plugin.saveSettings();
-                            this._displayStatuses(additionalContainer);
+                            this.refreshAfterSave(
+                                this.plugin.saveSettings(),
+                                () => this._displayStatuses(additionalContainer),
+                                "Could not update the saved status."
+                            );
                         };
                         modal.open();
                     })
                 )
                 .addExtraButton((b) =>
-                    b.setIcon("trash").onClick(async () => {
+                    b.setIcon("trash").onClick(() => {
                         this.plugin.data.statuses =
                             this.plugin.data.statuses.filter(
                                 (s) => s.name != status.name
@@ -946,8 +978,11 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                         if (this.plugin.data.unconsciousId == status.id) {
                             this.plugin.data.unconsciousId = "Unconscious";
                         }
-                        await this.plugin.saveSettings();
-                        this._displayStatuses(additionalContainer);
+                        this.refreshAfterSave(
+                            this.plugin.saveSettings(),
+                            () => this._displayStatuses(additionalContainer),
+                            "Could not save the status removal."
+                        );
                     })
                 )
                 .setClass("initiative-status-item");
@@ -958,9 +993,7 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
         containerEl.ontoggle = () => {
             this.plugin.data.openState.plugin = containerEl.open;
         };
-        const summary = containerEl.createEl("summary");
-        new Setting(summary).setHeading().setName("Plugin Integrations");
-        summary.createDiv("collapser").createDiv("handle");
+        this.addSectionSummary(containerEl, "Plugin Integrations");
         if (this.plugin.data.sync && !this.plugin.canUseStatBlocks) {
             this.plugin.data.sync = false;
             this.plugin.saveSettingsWithNotice();
@@ -1065,14 +1098,12 @@ class NewPlayerModal extends Modal {
         super(plugin.app);
         this.player = { ...(original ?? {}) };
     }
-    async display(load?: boolean) {
-        let { contentEl } = this;
+    display(load?: boolean) {
+        const { contentEl } = this;
 
         contentEl.addClass("initiative-tracker-add-player-modal");
 
         contentEl.empty();
-
-        let error = false;
 
         contentEl.createEl("h2", {
             text: this.original ? "Edit Player" : "New Player"
@@ -1084,38 +1115,34 @@ class NewPlayerModal extends Modal {
             .addText((t) => {
                 t.setValue(this.player.note ?? "");
 
-                let files = this.app.vault.getFiles();
+                const files = this.app.vault.getFiles();
                 const modal = new FileInputSuggest(this.app, t, files);
-                modal.onSelect(async ({ item: file }) => {
+                modal.onSelect(({ item: file }) => {
                     if (!file) return;
-                    const metaData = this.app.metadataCache.getFileCache(file);
-
                     this.player.note = file.basename;
                     this.player.path = file.path;
-                    this.player.name = file.basename;
-
-                    if (!metaData || !metaData.frontmatter) return;
-                    const { ac, hp, modifier, level, name } =
-                        metaData.frontmatter;
-                    this.player.name = name ?? this.player.name;
-                    this.player.ac = parseInt(ac ?? this.player.ac, 10);
-                    this.player.hp = parseInt(hp ?? this.player.hp, 10);
-                    this.player.level = parseInt(
-                        level ?? this.player.level,
-                        10
-                    );
-                    this.player.modifier = parseInt(
-                        modifier ?? this.player.modifier,
-                        10
-                    );
-                    this.player["statblock-link"] =
-                        metaData.frontmatter["statblock-link"];
+                    const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter;
+                    const details = readPlayerNoteFields(frontmatter ?? {});
+                    this.player.name = details.name ?? file.basename;
+                    this.player.ac = details.ac ?? this.player.ac;
+                    this.player.hp = details.hp ?? this.player.hp;
+                    this.player.level = details.level ?? this.player.level;
+                    this.player.modifier = details.modifier ?? this.player.modifier;
+                    this.player["statblock-link"] = details["statblock-link"];
                     this.display();
                 });
-            });
+            })
+            .addExtraButton((button) => button
+                .setIcon("unlink")
+                .setTooltip("Unlink player note")
+                .setDisabled(!this.player.path && !this.player.note)
+                .onClick(() => {
+                    unlinkPlayerNote(this.player);
+                    this.display();
+                })
+            );
 
         let nameInput: InputValidate,
-            levelInput: InputValidate,
             hpInput: InputValidate,
             modInput: InputValidate;
 
@@ -1148,17 +1175,6 @@ class NewPlayerModal extends Modal {
             .setName("Level")
             .setDesc("Player level.")
             .addText((t) => {
-                levelInput = {
-                    input: t.inputEl,
-                    validate: (i: HTMLInputElement) => {
-                        let error = false;
-                        if (isNaN(Number(i.value)) || Number(i.value) <= 0) {
-                            i.addClass("has-error");
-                            error = true;
-                        }
-                        return error;
-                    }
-                };
                 t.setValue(`${this.player.level ?? ""}`);
                 t.onChange((v) => {
                     t.inputEl.removeClass("has-error");
@@ -1191,22 +1207,23 @@ class NewPlayerModal extends Modal {
         });
         new Setting(contentEl)
             .setName("Initiative Modifier")
-            .setDesc("This will be added to randomly-rolled initiatives.")
+            .setDesc("Enter a number or a list of modifiers such as [3, -1].")
             .addText((t) => {
                 modInput = {
                     input: t.inputEl,
                     validate: (i) => {
-                        let error = false;
-                        if (isNaN(Number(i.value))) {
-                            t.inputEl.addClass("has-error");
-                            error = true;
-                        }
-                        return error;
+                        const invalid = readPlayerModifier(i.value.trim() || "0") === undefined;
+                        if (invalid) i.addClass("has-error");
+                        return invalid;
                     }
                 };
-                t.setValue(`${this.player.modifier ?? ""}`);
+                t.setValue(this.player.modifier === undefined ? "" : JSON.stringify(this.player.modifier));
                 t.onChange((v) => {
-                    this.player.modifier = Number(v);
+                    const modifier = readPlayerModifier(v.trim() || "0");
+                    if (modifier !== undefined) {
+                        this.player.modifier = modifier;
+                        t.inputEl.removeClass("has-error");
+                    }
                 });
             });
 
@@ -1215,8 +1232,8 @@ class NewPlayerModal extends Modal {
         footerButtons.addButton((b) => {
             b.setTooltip("Save")
                 .setIcon("checkmark")
-                .onClick(async () => {
-                    let error = this.validateInputs(
+                .onClick(() => {
+                    const error = this.validateInputs(
                         nameInput,
                         hpInput,
                         modInput

@@ -4,12 +4,10 @@ import {
     derived,
     get,
     type Updater,
-    type Writable,
     writable
 } from "svelte/store";
-import { equivalent } from "../../encounter";
 import { sharesInitiative } from "src/utils/shared-initiative";
-import { Events, Notice, Platform, TFile } from "obsidian";
+import { Events, Notice, Platform, TFile, type Workspace } from "obsidian";
 import type { UpdateLogMessage } from "src/logger/logger.types";
 import type { Condition } from "src/types/creatures";
 import type { InitiativeTrackerData } from "src/settings/settings.types";
@@ -21,11 +19,6 @@ import {
     getRpgSystem
 } from "src/utils";
 import type Logger from "../../logger/logger";
-import type {
-    DifficultyLevel,
-    DifficultyThreshold
-} from "src/utils/rpg-system";
-import type { StackRoller } from "@javalent/dice-roller";
 import { isValidHpMultiplier } from "src/utils/hp-multiplier";
 
 type HPUpdate = {
@@ -54,7 +47,14 @@ type CreatureUpdate = {
 };
 type CreatureUpdates = { creature: Creature; change: CreatureUpdate };
 const modifier = Platform.isMacOS ? "Meta" : "Control";
+
+function reportLogFailure(error: unknown) {
+    console.error("Initiative Tracker could not open the combat log.", error);
+    new Notice("Could not open the combat log. The battle is available in the tracker.");
+}
+
 function createTracker() {
+    let ownerWorkspace: Workspace;
     const creatures = writable<Creature[]>([]);
     const updating = writable<Map<Creature, HPUpdate>>(new Map());
     const updateTarget = writable<"ac" | "hp">();
@@ -66,10 +66,6 @@ function createTracker() {
     const $logFile = writable<TFile | null>();
 
     let _logger: Logger;
-    const logFailure = (error: unknown) => {
-        console.error("Initiative Tracker could not open the combat log.", error);
-        new Notice("Could not open the combat log. The battle is available in the tracker.");
-    };
 
     const $round = writable<number>(1);
     const $state = writable<boolean>(false);
@@ -87,7 +83,7 @@ function createTracker() {
                     .then(() => {
                         $logFile.set(_logger.getFile());
                     })
-                    .catch(logFailure);
+                    .catch(reportLogFailure);
             } else {
                 _logger?.log(`Combat re-started`);
             }
@@ -312,7 +308,7 @@ function createTracker() {
     };
 
     const trySave = () => {
-        app.workspace.trigger(
+        ownerWorkspace?.trigger(
             "initiative-tracker:save-state",
             getEncounterState()
         );
@@ -381,7 +377,8 @@ function createTracker() {
         set,
 
         data,
-        setData: (settings: InitiativeTrackerData) => {
+        setData: (settings: InitiativeTrackerData, workspace?: Workspace) => {
+            if (workspace) ownerWorkspace = workspace;
             _settings = settings;
             data.set(settings);
             dragEnabled.set(settings.dragEnabled ?? false);
@@ -875,7 +872,7 @@ function createTracker() {
                 if (state?.logFile && !state.newLog) {
                     logger.new(state.logFile)
                         .then(() => $logFile.set(logger.getFile()))
-                        .catch(logFailure);
+                        .catch(reportLogFailure);
                 }
             }
             if (persist) trySave();
@@ -1089,11 +1086,11 @@ class Tracker {
         if (state) {
             if (!this.#logger.logging) {
                 this.#logger.new({
-                    name: get(this.name)!,
+                    name: get(this.name),
                     players: this.#current_order.filter((c) => c.player),
                     creatures: this.#current_order.filter((c) => !c.player),
                     round: get(this.round)
-                });
+                }).catch(reportLogFailure);
             } else {
                 this.tryLog(`Combat re-started`);
             }
@@ -1113,7 +1110,7 @@ class Tracker {
         return {
             creatures: get(this.#creatures).map((c) => c.toJSON()),
             state: get(this.active),
-            name: get(this.name)!,
+            name: get(this.name),
             round: get(this.round),
             logFile: this.#logger?.getLogFile() ?? null,
             rollHP: false
@@ -1129,7 +1126,7 @@ class Tracker {
     update = this.#creatures.update;
     #updateAndSave(updater: Updater<Creature[]>) {
         this.update(updater);
-        app.workspace.trigger(
+        this.#logger?.plugin.app.workspace.trigger(
             "initiative-tracker:save-state",
             this.getEncounterState()
         );

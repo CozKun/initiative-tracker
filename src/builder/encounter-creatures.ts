@@ -2,6 +2,7 @@ import type { SRDMonster } from "src/types/creatures";
 import { Creature } from "src/utils/creature";
 
 export interface EncounterCreature extends SRDMonster {
+    baseColor?: string;
     /** Per-copy colours in encounter order. Null explicitly means no indicator. */
     miniColours?: (string | null)[];
 }
@@ -11,11 +12,11 @@ export function creatureCount(value: number): number {
 }
 
 export function copyColours(creature: EncounterCreature, count: number): (string | null)[] {
-    return Array.from({ length: creatureCount(count) }, (_, index) =>
-        Array.isArray(creature.miniColours)
-            ? creature.miniColours[index] ?? null
-            : creature.baseColor ?? null
-    );
+    const colours = creature.miniColours;
+    return Array.from({ length: creatureCount(count) }, (_, index) => {
+        const colour: unknown = Array.isArray(colours) ? colours[index] : creature.baseColor;
+        return typeof colour === "string" ? colour : null;
+    });
 }
 
 export function expandEncounter(entries: Iterable<[EncounterCreature, number]>): Creature[] {
