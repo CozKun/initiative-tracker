@@ -2,7 +2,6 @@
     import { ExtraButtonComponent, setIcon } from "obsidian";
     import {
         type BuiltFilterStore,
-        type Filter,
         FilterType
     } from "src/builder/stores/filter/filter";
     import { createEventDispatcher, getContext } from "svelte";
@@ -18,9 +17,9 @@
 
     export let id: string;
 
-    let filter = $filters.get(id).filter;
+    $: filter = $filters.get(id)?.filter;
     const getIcon = (node: HTMLElement) => {
-        switch (filter.type) {
+        switch (filter?.type) {
             case FilterType.Range:
                 return setIcon(node, "sliders-horizontal");
             case FilterType.Search:
@@ -33,6 +32,7 @@
         new ExtraButtonComponent(node).setIcon("pencil");
     };
     const handleEdit = () => {
+        if (!filter) return;
         const modal = new EditFilterModal(filter);
 
         modal.onClose = () => {
@@ -54,6 +54,7 @@
 </script>
 
 <div class="filter-container">
+    {#if filter}
     <div class="filter">
         <div class="name-container">
             <div class="icon" use:getIcon />
@@ -79,6 +80,10 @@
         <div use:edit class="icon" on:click={() => handleEdit()} />
         <div use:trash class="icon" on:click={() => dispatch("deleted", id)} />
     </div>
+    {:else}
+        <span>Missing filter</span>
+        <button type="button" on:click={() => dispatch("deleted", id)}>Remove</button>
+    {/if}
 </div>
 
 <style scoped>

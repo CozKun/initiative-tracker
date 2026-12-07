@@ -5,7 +5,7 @@
     import EncounterLibrary from "src/ui/EncounterLibrary.svelte";
     import { START_ENCOUNTER } from "src/utils";
     import { tracker } from "src/tracker/stores/tracker";
-    import type { InitiativeViewState } from "src/tracker/view.types";
+    import { validateEncounterState, type InitiativeViewState } from "src/tracker/view.types";
     import { Creature as CreatureModel } from "src/utils/creature";
     import { encounter } from "../../stores/encounter";
     import { expandPlayers, savePlayerSelection } from "../../stores/players";
@@ -37,10 +37,12 @@
         plugin.app.workspace.revealLeaf(plugin.view.leaf);
     }
     function load(saved: InitiativeViewState) {
-        $name = saved.name;
+        validateEncounterState(saved);
+        const groups = groupEncounterCreatures(saved.creatures.filter((creature) => !creature.player)
+            .map((creature) => CreatureModel.fromJSON(creature, plugin)));
         players.restore(saved.creatures, saved.builderPlayers);
-        encounter.setMultiple(groupEncounterCreatures(saved.creatures.filter((creature) => !creature.player)
-            .map((creature) => CreatureModel.fromJSON(creature, plugin))));
+        $name = saved.name ?? "Encounter";
+        encounter.setMultiple(groups);
         rollHP = saved.rollHP ?? plugin.data.rollHP;
     }
     function clear() {
@@ -100,7 +102,7 @@
 {/if}
 {#if library}
     <EncounterLibrary mode={library} initialName={$name === 'Encounter' ? '' : $name} getSnapshot={snapshot}
-        on:cancel={() => library = null} on:saved={(event) => $name = event.detail} on:load={(event) => load(event.detail)} />
+        on:cancel={() => library = null} on:saved={(event) => $name = event.detail} restore={load} />
 {/if}
 
 <style>

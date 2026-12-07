@@ -3,17 +3,15 @@
     import Creature from "./Creature.svelte";
     import { getContext } from "svelte";
     import Filters from "../filters/Filters.svelte";
-    import { Menu, Notice, setIcon } from "obsidian";
+    import { Menu, setIcon } from "obsidian";
     import Pagination from "./Pagination.svelte";
-    import type { BuiltFilterStore } from "../../stores/filter/filter";
+    import { NAME_FILTER_ID, type BuiltFilterStore } from "../../stores/filter/filter";
 
     import type { BuiltTableStore } from "../../stores/table/table";
     import { HeadersModal } from "src/builder/stores/table/headers-modal";
     import { FiltersModal } from "src/builder/stores/filter/filters-modal";
     import type InitiativeTracker from "src/main";
-    import Ajv from "ajv";
-    import schema from "../../stores/filter/filter-schema.json";
-    import type { BuilderState } from "src/builder/builder.types";
+    import validateBuilder from "../../stores/filter/generated-filter-validator";
 
     const table = getContext<BuiltTableStore>("table");
     const { sortDir, allHeaders } = table;
@@ -49,67 +47,93 @@
                     const file = new Blob(
                         [JSON.stringify(plugin.data.builder)],
                         {
-                            type: "json"
+                            type: "application/json"
                         }
                     );
                     const url = URL.createObjectURL(file);
                     link.href = url;
                     link.download = `initiative-tracker-encounter-builder.json`;
-                    link.click();
+                    try { link.click(); } finally { URL.revokeObjectURL(url); }
                 });
             })
             .addItem((item) => {
-                item.setTitle("Import").onClick(() => {
-                    //validate;
-                    const ajv = new Ajv();
-
-                    // validate is a type guard for MyData - type is inferred from schema type
-                    const validate = ajv.compile<BuilderState>(schema);
-                    const input = createEl("input", {
-                        attr: {
-                            type: "file",
-                            name: "builder_state",
-                            accept: ".json"
-                        }
-                    });
-                    input.onchange = async () => {
-                        const { files } = input;
-                        if (!files.length) return;
-
-                        const reader = new FileReader();
-                        reader.onload = async (
-                            event: ProgressEvent<FileReader>
-                        ) => {
-                            if (typeof event.target.result == "string") {
-                                let json: any;
-                                try {
-                                    json = JSON.parse(event.target.result);
-                                } catch (e) {
-                                    new Notice(
-                                        "There was an issue parsing the file as JSON."
-                                    );
-                                }
-                                if (validate(json)) {
-                                    plugin.data.builder = { ...json };
-                                    await plugin.saveSettings();
-                                    filterStore.resetLayout();
-                                } else {
-                                    console.log(
-                                        ...validate.errors.map((e) => e.message)
-                                    );
-                                    new Notice(
-                                        "This file does not match the builder state schema."
-                                    );
-                                }
-                            }
-                        };
-                        reader.readAsText(files[0]);
-                    };
-                    input.click();
-                });
+                item.setTitle("Import").onClick(chooseImport);
             });
         menu.showAtMouseEvent(evt.detail);
     };
+    let importing = false;
+    let importFeedback = "";
+    let importFailed = false;
+
+    function showImportFeedback(message: string, failed = true) {
+        importFailed = failed;
+        importFeedback = message;
+    }
+
+    function chooseImport() {
+        if (importing) return;
+        const input = createEl("input", { attr: { type: "file", accept: ".json" } });
+        input.addEventListener("change", () => {
+            const file = input.files?.item(0);
+            if (!file || importing) return;
+            importSettings(file).catch((error: unknown) => {
+                console.error("Could not refresh the builder after import.", error);
+                showImportFeedback("The settings were saved, but the builder could not refresh. Reopen the builder.");
+            });
+        }, { once: true });
+        input.click();
+    }
+
+    async function importSettings(file: File) {
+        importing = true;
+        importFeedback = "";
+        try {
+            let data: unknown;
+            try {
+                data = JSON.parse(await file.text());
+            } catch (error) {
+                showImportFeedback(error instanceof SyntaxError
+                    ? "This file is not valid JSON."
+                    : "Could not read the import file.");
+                return;
+            }
+            if (!validateBuilder(data)) {
+                showImportFeedback("This file does not match the supported builder settings format.");
+                return;
+            }
+            const groups = data.filters?.layout ?? [];
+            const duplicateGroup = new Set(groups.map((group) => group.id)).size !== groups.length;
+            const duplicateInGroup = groups.some(({ nested }) => new Set(nested.map((item) => item.id)).size !== nested.length);
+            if (duplicateGroup || duplicateInGroup) {
+                showImportFeedback("This file has duplicate filter layout IDs.");
+                return;
+            }
+            const definitions = data.filters?.filters ?? [];
+            const ids = new Set(definitions.map((filter) => filter.id));
+            if (ids.size !== definitions.length) {
+                showImportFeedback("This file has duplicate filter definitions.");
+                return;
+            }
+            ids.add(NAME_FILTER_ID);
+            if (groups.some(({ nested }) => nested.some(({ id }) => !ids.has(id)))) {
+                showImportFeedback("This file’s layout refers to a missing filter.");
+                return;
+            }
+            try {
+                await plugin.importBuilderSettings(data);
+            } catch (error) {
+                console.error("Could not save the imported builder settings.", error);
+                showImportFeedback("Could not save the imported builder settings. Your previous settings were kept.");
+                return;
+            }
+            table.reloadHeaders();
+            filterStore.resetLayout(false, false);
+            showImportFeedback("Builder settings imported.", false);
+        } finally {
+            importing = false;
+        }
+    }
+
     const openFiltersModal = () => {
         const modal = new FiltersModal($layout, filterStore);
         modal.open();
@@ -140,6 +164,12 @@
 <div class="filters">
     <Filters on:settings={(evt) => settingsMenu(evt)} />
 </div>
+{#if importFeedback}
+    <div class="import-feedback">
+        <span role={importFailed ? "alert" : "status"}>{importFeedback}</span>
+        <button type="button" aria-label="Dismiss import message" on:click={() => importFeedback = ""}>×</button>
+    </div>
+{/if}
 
 {#if !$filtered.length}
     <p class="no-creatures">{plugin.bestiary.length ? 'No creatures match your filters.' : 'No bestiary creatures available.'}</p>
@@ -147,7 +177,7 @@
     <div class="bestiary-scroll" role="region" aria-label="Bestiary results" tabindex="0">
     <table>
         <thead>
-            {#each $allHeaders as header (header.text)}
+            {#each $allHeaders as header (header.id)}
                 <th aria-sort={header.active ? ($sortDir ? 'ascending' : 'descending') : 'none'}>
                     <button type="button" class="table-header"
                         use:tooltip={header.field === "xp" ? "XP per creature. Click to sort by XP." : `Sort by ${header.text}`}
@@ -188,6 +218,13 @@
 <style scoped>
     .filters {
         margin:0.55rem 0;
+    }
+    .import-feedback {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.55rem;
     }
     .table-header {
         display: flex;

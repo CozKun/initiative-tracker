@@ -36,7 +36,7 @@
         const expanded = (event.currentTarget as HTMLDetailsElement).open;
         if (plugin.data.builder.showParty !== expanded) {
             plugin.data.builder.showParty = expanded;
-            void plugin.saveSettings();
+            plugin.saveSettingsWithNotice();
         }
     };
     const add = () => players.add({ isPlayer: false, level: 1, count: 1, enabled: true, includeInTracker: false });

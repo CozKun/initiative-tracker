@@ -11,6 +11,7 @@ import { runNextBuildChecks } from "./next-build-checks.mjs";
 import { runBuilderChecks } from "./builder-checks.mjs";
 import { runUatChecks } from "./uat-checks.mjs";
 import { runEncounterPersistenceChecks } from "./encounter-persistence-checks.mjs";
+import { filterValidator } from "../scripts/filter-validator.mjs";
 
 const root = process.cwd();
 const out = path.join(root, "dist/beta-qa");
@@ -21,7 +22,7 @@ await build({
     plugins: [{ name: "obsidian-test-host", setup(builder) {
         builder.onResolve({ filter: /^obsidian$/ }, () => ({ path: path.join(root, "tests/obsidian-stub.ts") }));
         builder.onResolve({ filter: /^src\/utils\/suggester$/ }, () => ({ path: path.join(root, "tests/suggester-stub.ts") }));
-    } }, sveltePlugin({ preprocess: sveltePreprocess(), compilerOptions: { css: "injected" }, filterWarnings: () => false })]
+    } }, filterValidator, sveltePlugin({ preprocess: sveltePreprocess(), compilerOptions: { css: "injected" }, filterWarnings: () => false })]
 });
 const styles = await readFile(path.join(root, "styles.css"), "utf8");
 const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>

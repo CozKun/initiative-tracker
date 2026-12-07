@@ -253,6 +253,7 @@ export class Creature {
             name: this.name,
             display: this.display,
             initiative: this.initiative,
+            manualOrder: this.manualOrder,
             static: this.static,
             modifier: this.modifier,
             hp: this.max,
@@ -288,12 +289,13 @@ export class Creature {
             ? plugin.getPlayerByName(state.name)
             : undefined;
         const creature = new Creature({ ...source?.creature, ...state }, state.initiative);
-        creature.enabled = state.enabled;
+        creature.enabled = state.enabled ?? true;
 
         creature.temp = state.tempHP ? state.tempHP : 0;
-        creature.current_max = state.currentMaxHP;
-        creature.hp = state.currentHP;
-        creature.current_ac = state.currentAC;
+        creature.current_max = state.currentMaxHP ?? creature.max;
+        creature.hp = state.currentHP ?? creature.current_max;
+        creature.current_ac = state.currentAC ?? creature.ac;
+        creature.manualOrder = state.manualOrder;
         let statuses: Condition[] = [];
         for (const status of state.status ?? []) {
             const existing = Conditions.find(({ name }) => status == name);

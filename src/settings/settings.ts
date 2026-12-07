@@ -33,7 +33,7 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
     constructor(private plugin: InitiativeTracker) {
         super(plugin.app, plugin);
     }
-    async display(): Promise<void> {
+    display(): void {
         try {
             let { containerEl } = this;
 
@@ -60,7 +60,7 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                             : {})
                     }
                 })
-            );
+            ).catch((error: unknown) => this.plugin.reportFailure("Could not display combat log settings.", error));
             this._displayPlayers(
                 containerEl.createEl("details", {
                     cls: "initiative-tracker-additional-container",
@@ -129,9 +129,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
             )
             .addToggle((t) => {
                 t.setValue(this.plugin.data.beginnerTips).onChange(
-                    async (v) => {
+                    (v) => {
                         this.plugin.data.beginnerTips = v;
-                        await this.plugin.saveSettings();
+                        this.plugin.saveSettingsWithNotice();
                     }
                 );
             });
@@ -142,9 +142,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
             )
             .addToggle((t) => {
                 t.setValue(this.plugin.data.displayDifficulty).onChange(
-                    async (v) => {
+                    (v) => {
                         this.plugin.data.displayDifficulty = v;
-                        await this.plugin.saveSettings();
+                        this.plugin.saveSettingsWithNotice();
                     }
                 );
             });
@@ -156,9 +156,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
             .addToggle((t) => {
                 t.setValue(
                     this.plugin.data.showBaseColorColumn ?? true
-                ).onChange(async (v) => {
+                ).onChange((v) => {
                     this.plugin.data.showBaseColorColumn = v;
-                    await this.plugin.saveSettings();
+                    this.plugin.saveSettingsWithNotice();
                 });
             });
         new Setting(containerEl)
@@ -167,9 +167,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 "Matching non-player creatures share initiative when rolled. Mini colours are ignored; different modifiers and allies/enemies stay separate. Changing this setting does not reroll existing combat."
             )
             .addToggle((t) => {
-                t.setValue(this.plugin.data.condense).onChange(async (v) => {
+                t.setValue(this.plugin.data.condense).onChange((v) => {
                     this.plugin.data.condense = v;
-                    await this.plugin.saveSettings();
+                    this.plugin.saveSettingsWithNotice();
                 });
             });
 
@@ -180,9 +180,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
             )
             .addToggle((t) => {
                 t.setValue(this.plugin.data.preferStatblockLink).onChange(
-                    async (v) => {
+                    (v) => {
                         this.plugin.data.preferStatblockLink = v;
-                        await this.plugin.saveSettings();
+                        this.plugin.saveSettingsWithNotice();
                     }
                 );
             });
@@ -201,9 +201,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 "When a creature takes damage that would reduce its HP below 0, its HP is set to 0 instead."
             )
             .addToggle((t) => {
-                t.setValue(this.plugin.data.clamp).onChange(async (v) => {
+                t.setValue(this.plugin.data.clamp).onChange((v) => {
                     this.plugin.data.clamp = v;
-                    await this.plugin.saveSettings();
+                    this.plugin.saveSettingsWithNotice();
                 });
             });
         new Setting(additionalContainer)
@@ -216,9 +216,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 d.addOption(OVERFLOW_TYPE.temp, "Add to temp HP");
                 d.addOption(OVERFLOW_TYPE.current, "Add to current HP");
                 d.setValue(this.plugin.data.hpOverflow ?? OVERFLOW_TYPE.ignore);
-                d.onChange(async (v) => {
+                d.onChange((v) => {
                     this.plugin.data.hpOverflow = v;
-                    this.plugin.saveSettings();
+                    this.plugin.saveSettingsWithNotice();
                 });
             });
         new Setting(additionalContainer)
@@ -227,22 +227,22 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 'When a creature takes damage that would reduce its HP below 0, it gains the "Unconscious" status effect.'
             )
             .addToggle((t) => {
-                t.setValue(this.plugin.data.autoStatus).onChange(async (v) => {
+                t.setValue(this.plugin.data.autoStatus).onChange((v) => {
                     this.plugin.data.autoStatus = v;
-                    await this.plugin.saveSettings();
+                    this.plugin.saveSettingsWithNotice();
                 });
             });
         new Setting(additionalContainer)
             .setName("Remove automatic Unconscious on healing")
             .setDesc("When HP rises from zero or below to above zero, remove only Unconscious added automatically by this tracker. Manual conditions and temporary HP are unaffected.")
-            .addToggle(t => t.setValue(this.plugin.data.autoRemoveUnconscious ?? false).onChange(async v => {
-                this.plugin.data.autoRemoveUnconscious = v; await this.plugin.saveSettings();
+            .addToggle(t => t.setValue(this.plugin.data.autoRemoveUnconscious ?? false).onChange(v => {
+                this.plugin.data.autoRemoveUnconscious = v; this.plugin.saveSettingsWithNotice();
             }));
         new Setting(additionalContainer)
             .setName("Player view Mini Colour Indicators")
             .setDesc("Show read-only colour indicators beside visible creatures in player view.")
-            .addToggle(t => t.setValue(this.plugin.data.showPlayerViewColours ?? true).onChange(async v => {
-                this.plugin.data.showPlayerViewColours = v; await this.plugin.saveSettings();
+            .addToggle(t => t.setValue(this.plugin.data.showPlayerViewColours ?? true).onChange(v => {
+                this.plugin.data.showPlayerViewColours = v; this.plugin.saveSettingsWithNotice();
             }));
         new Setting(additionalContainer)
             .setName("Additive Temporary HP")
@@ -251,9 +251,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
             )
             .addToggle((t) => {
                 t.setValue(this.plugin.data.additiveTemp).onChange(
-                    async (v) => {
+                    (v) => {
                         this.plugin.data.additiveTemp = v;
-                        await this.plugin.saveSettings();
+                        this.plugin.saveSettingsWithNotice();
                     }
                 );
             });
@@ -264,9 +264,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
             )
             .addToggle((t) => {
                 t.setValue(this.plugin.data.diplayPlayerHPValues).onChange(
-                    async (v) => {
+                    (v) => {
                         this.plugin.data.diplayPlayerHPValues = v;
-                        await this.plugin.saveSettings();
+                        this.plugin.saveSettingsWithNotice();
                     }
                 );
             });
@@ -284,9 +284,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 })
             )
             .addToggle((t) => {
-                t.setValue(this.plugin.data.rollHP).onChange(async (v) => {
+                t.setValue(this.plugin.data.rollHP).onChange((v) => {
                     this.plugin.data.rollHP = v;
-                    await this.plugin.saveSettings();
+                    this.plugin.saveSettingsWithNotice();
                 });
             });
 
@@ -296,9 +296,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 "Actions taken during battle will be logged to the specified log folder."
             )
             .addToggle((t) =>
-                t.setValue(this.plugin.data.logging).onChange(async (v) => {
+                t.setValue(this.plugin.data.logging).onChange((v) => {
                     this.plugin.data.logging = v;
-                    await this.plugin.saveSettings();
+                    this.plugin.saveSettingsWithNotice();
                 })
             );
 
@@ -308,7 +308,7 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
         new Setting(additionalContainer)
             .setName("Log Folder")
             .setDesc(
-                createFragment(async (e) => {
+                createFragment((e) => {
                     e.createSpan({
                         text: "A new note will be created in this folder for each battle."
                     });
@@ -338,9 +338,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                     t,
                     folders as TFolder[]
                 );
-                modal.onSelect(async ({ item }) => {
+                modal.onSelect(({ item }) => {
                     this.plugin.data.logFolder = normalizePath(item.path);
-                    await this.plugin.saveSettings();
+                    this.plugin.saveSettingsWithNotice();
                     this.display();
                 });
             });
@@ -356,9 +356,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 d.setValue(
                     this.plugin.data.resolveTies ?? RESOLVE_TIES.playerFirst
                 );
-                d.onChange(async (v) => {
+                d.onChange((v) => {
                     this.plugin.data.resolveTies = v;
-                    this.plugin.saveSettings();
+                    this.plugin.saveSettingsWithNotice();
                 });
             });
     }
@@ -488,9 +488,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                     .setIcon("trash")
                     .setTooltip("Delete")
                     .onClick(async () => {
-                        this.plugin.deletePlayer(player);
-
-                        await this.plugin.saveSettings();
+                        await this.plugin.deletePlayer(player).catch((error: unknown) =>
+                            this.plugin.reportFailure("Could not save the player removal.", error)
+                        );
                         this._displayPlayers(additionalContainer);
                     });
             }
@@ -566,9 +566,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 d.setValue(
                     this.plugin.data.rpgSystem ?? RpgSystemSetting.Dnd5e
                 );
-                d.onChange(async (v) => {
+                d.onChange((v) => {
                     this.plugin.data.rpgSystem = v;
-                    this.plugin.saveSettings();
+                    this.plugin.saveSettingsWithNotice();
                 });
             });
 
@@ -663,9 +663,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                     d.addOption(party.name, party.name);
                 }
                 d.setValue(this.plugin.data.defaultParty ?? "none");
-                d.onChange(async (v) => {
+                d.onChange((v) => {
                     this.plugin.data.defaultParty = v == "none" ? null : v;
-                    this.plugin.saveSettings();
+                    this.plugin.saveSettingsWithNotice();
                 });
             });
         new Setting(additionalContainer)
@@ -953,7 +953,7 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 .setClass("initiative-status-item");
         }
     }
-    private async _displayIntegrations(containerEl: HTMLDetailsElement) {
+    private _displayIntegrations(containerEl: HTMLDetailsElement) {
         containerEl.empty();
         containerEl.ontoggle = () => {
             this.plugin.data.openState.plugin = containerEl.open;
@@ -961,9 +961,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
         const summary = containerEl.createEl("summary");
         new Setting(summary).setHeading().setName("Plugin Integrations");
         summary.createDiv("collapser").createDiv("handle");
-        if (!this.plugin.canUseStatBlocks) {
+        if (this.plugin.data.sync && !this.plugin.canUseStatBlocks) {
             this.plugin.data.sync = false;
-            await this.plugin.saveSettings();
+            this.plugin.saveSettingsWithNotice();
         }
         new Setting(containerEl)
             .setName("Sync Monsters from Fantasy Statblocks")
@@ -992,9 +992,9 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 t.setDisabled(!this.plugin.canUseStatBlocks).setValue(
                     this.plugin.data.sync
                 );
-                t.onChange(async (v) => {
+                t.onChange((v) => {
                     this.plugin.data.sync = v;
-                    await this.plugin.saveSettings();
+                    this.plugin.saveSettingsWithNotice();
                     this._displayIntegrations(containerEl);
                 });
             });
@@ -1050,10 +1050,7 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
                 t.onChange((v) => {
                     this.plugin.data.initiative = v;
                 });
-                t.inputEl.onblur = async () => {
-                    tracker.roll(this.plugin);
-                    await this.plugin.saveSettings();
-                };
+                t.inputEl.onblur = () => tracker.roll(this.plugin);
             });
     }
 }
@@ -1273,7 +1270,7 @@ export async function confirmWithModal(
         secondary: "No"
     }
 ): Promise<boolean> {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
         const modal = new ConfirmModal(app, text, buttons);
         modal.onClose = () => {
             resolve(modal.confirmed);
@@ -1291,29 +1288,27 @@ export class ConfirmModal extends Modal {
         super(app);
     }
     confirmed: boolean = false;
-    async display() {
-        new Promise((resolve) => {
-            this.contentEl.empty();
-            this.contentEl.addClass("confirm-modal");
-            this.contentEl.createEl("p", {
-                text: this.text
-            });
-            const buttonEl = this.contentEl.createDiv(
-                "fantasy-calendar-confirm-buttons"
-            );
-            new ButtonComponent(buttonEl)
-                .setButtonText(this.buttons.cta)
-                .setCta()
-                .onClick(() => {
-                    this.confirmed = true;
-                    this.close();
-                });
-            new ButtonComponent(buttonEl)
-                .setButtonText(this.buttons.secondary)
-                .onClick(() => {
-                    this.close();
-                });
+    display() {
+        this.contentEl.empty();
+        this.contentEl.addClass("confirm-modal");
+        this.contentEl.createEl("p", {
+            text: this.text
         });
+        const buttonEl = this.contentEl.createDiv(
+            "fantasy-calendar-confirm-buttons"
+        );
+        new ButtonComponent(buttonEl)
+            .setButtonText(this.buttons.cta)
+            .setCta()
+            .onClick(() => {
+                this.confirmed = true;
+                this.close();
+            });
+        new ButtonComponent(buttonEl)
+            .setButtonText(this.buttons.secondary)
+            .onClick(() => {
+                this.close();
+            });
     }
     onOpen() {
         this.display();

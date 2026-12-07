@@ -23,9 +23,6 @@ export default class TrackerView extends ItemView {
 
     constructor(public leaf: WorkspaceLeaf, public plugin: InitiativeTracker) {
         super(leaf);
-        if (this.plugin.data.state?.creatures?.length) {
-        } else {
-        }
     }
     async onOpen() {
         this.ui = new App({
@@ -34,7 +31,11 @@ export default class TrackerView extends ItemView {
                 plugin: this.plugin
             }
         });
-        this.ui.$on("player-view", () => this.openPlayerView());
+        this.ui.$on("player-view", () => {
+            this.openPlayerView().catch((error: unknown) =>
+                this.plugin.reportFailure("Could not open Player View.", error)
+            );
+        });
     }
     async onClose() {
         this.ui?.$destroy();
@@ -70,7 +71,7 @@ export default class TrackerView extends ItemView {
     async getPlayerView(): Promise<PlayerView> {
         const existing = this.getExistingPlayerView();
         if (existing) {
-            this.app.workspace.revealLeaf(existing.leaf);
+            await this.app.workspace.revealLeaf(existing.leaf);
             return existing;
         }
 
@@ -208,7 +209,9 @@ export class CreatureView extends ItemView {
             });
             const unload = window["FantasyStatblocks"].onResolved(() => {
                 this.bestiaryUnload = null;
-                void tryRestore().finally(unload);
+                tryRestore().finally(unload).catch((error: unknown) =>
+                    this.plugin.reportFailure("Could not restore the combatant pane.", error)
+                );
             });
             this.bestiaryUnload = unload;
         } else {

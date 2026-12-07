@@ -5,6 +5,7 @@ import sveltePreprocess from "svelte-preprocess";
 import process from "process";
 import builtins from "builtin-modules";
 import { config } from "dotenv";
+import { filterValidator } from "./scripts/filter-validator.mjs";
 
 config();
 
@@ -35,6 +36,7 @@ const parameters = {
     sourcemap: prod ? false : "inline",
     minify: prod,
     plugins: [
+        filterValidator,
         sveltePlugin({
             compilerOptions: { css: "injected" },
             preprocess: [

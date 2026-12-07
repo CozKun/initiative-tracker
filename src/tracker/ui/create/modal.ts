@@ -40,8 +40,8 @@ export async function confirmWithModal(
                 resolve(modal.confirmed);
             };
             modal.open();
-        } catch (e) {
-            reject();
+        } catch (error) {
+            reject(error instanceof Error ? error : new Error("Could not open the confirmation dialog."));
         }
     });
 }
@@ -54,7 +54,7 @@ export class ConfirmModal extends Modal {
         super(app);
     }
     confirmed: boolean = false;
-    async display() {
+    display() {
         this.containerEl.addClass("initiative-tracker-modal");
         this.contentEl.empty();
         this.contentEl.addClass("confirm-modal");

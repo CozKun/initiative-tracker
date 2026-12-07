@@ -35,7 +35,13 @@
         getCreatureFromBestiary() { return null; },
         getPlayersForParty() { return []; },
         getPlayerByName() { return null; },
-        addEncounter(name: string, state: any) { this.data.encounters[name] = state; },
+        async saveEncounter(name: string, state: any, overwrite = false) {
+            if (!overwrite && Object.hasOwn(this.data.encounters, name)) return false;
+            this.data.encounters[name] = state;
+            await this.saveSettings();
+            return true;
+        },
+        saveSettingsWithNotice() { Promise.resolve(this.saveSettings()).catch(console.error); },
         async removeEncounter(name: string) { delete this.data.encounters[name]; await this.saveSettings(); },
         view: { leaf: {} },
         canUseDiceRoller: false,
@@ -54,7 +60,7 @@
     (window as any).app = plugin.app;
     const log: unknown[] = [];
     tracker.setData(plugin.data);
-    tracker.setLogger({ log: (message: unknown) => log.push(message), logUpdate: (message: unknown) => log.push(message), getLogFile: () => null } as any);
+    tracker.setLogger({ reset: () => {}, new: async () => {}, log: (message: unknown) => log.push(message), logUpdate: (message: unknown) => log.push(message), getLogFile: () => null } as any);
     const first = new Creature({ name: "Goblin", hp: 30, ac: 14, baseColor: "#FF0000" });
     const second = new Creature({ name: "Goblin", hp: 30, ac: 14, baseColor: "#0000FF" });
     first.number = 1; second.number = 2;
@@ -137,7 +143,7 @@
     {#if showAdd}<div class="test-add"><AddCombatant {plugin} on:close={() => showAdd = false} /></div>{/if}
     {#if library}
         <EncounterLibrary mode={library} initialName="" getSnapshot={tracker.getEncounterState}
-            on:cancel={() => library = null} on:load={(event) => tracker.new(plugin, event.detail, {useSavedRoster:true})} />
+            on:cancel={() => library = null} restore={(battle) => tracker.new(plugin, battle, {useSavedRoster:true})} />
     {/if}
     {#if showPlayer}<div class="test-player"><PlayerView /></div>{/if}
     {/if}

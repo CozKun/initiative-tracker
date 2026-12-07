@@ -7,7 +7,6 @@ import { type SRDMonster } from "src/types/creatures";
 import { convertFraction, getRpgSystem } from "../../../utils";
 import { players } from "../players";
 import type InitiativeTracker from "../../../main";
-import { Modal } from "obsidian";
 import copy from "fast-copy";
 import { getId } from "../../../utils/creature";
 
@@ -46,7 +45,7 @@ export class TableHeader {
         };
     }
 
-    public static fromState(state: TableHeaderState): TableHeader {
+    public static fromState(this: void, state: TableHeaderState): TableHeader {
         return new TableHeader(state.text, state.field, state.type, state.func);
     }
     public static get defaultState() {
@@ -112,7 +111,7 @@ export function createTable(plugin: InitiativeTracker, monsters: SRDMonster[]) {
                 copy(DEFAULT_HEADERS.find((header) => header.field === "xp")));
         }
         plugin.data.builder.xpColumnAdded = true;
-        plugin.saveSettings();
+        plugin.saveSettingsWithNotice();
     }
 
     const store = writable<TableHeader[]>(
@@ -127,7 +126,7 @@ export function createTable(plugin: InitiativeTracker, monsters: SRDMonster[]) {
         return typeof value === "number" && Number.isFinite(value) ? value : null;
     };
 
-    let sortDir = writable(true); //true == asc, false == des
+    const sortDir = writable(true); //true == asc, false == des
     const allHeaders = derived(store, (headers) => {
         return [NAME_HEADER, ...headers];
     });
@@ -165,7 +164,7 @@ export function createTable(plugin: InitiativeTracker, monsters: SRDMonster[]) {
         });
     function updateAndSave(updater: Updater<TableHeader[]>): void {
         update(updater);
-        plugin.saveSettings();
+        plugin.saveSettingsWithNotice();
     }
     return {
         allHeaders,
@@ -176,22 +175,28 @@ export function createTable(plugin: InitiativeTracker, monsters: SRDMonster[]) {
         sortDir,
         creatures,
         xpFor,
+        reloadHeaders: () => {
+            NAME_HEADER.active = false;
+            sortDir.set(true);
+            set((plugin.data.builder.headers ?? DEFAULT_HEADERS).map(TableHeader.fromState));
+            creatures.set(copy(monsters));
+        },
         reset: () =>
             creatures.update(() => {
                 return copy(monsters);
             }),
         setHeadersFromState: (headers: TableHeaderState[]) =>
-            updateAndSave((_) => {
+            updateAndSave((prior) => {
                 plugin.data.builder.headers = headers;
                 const newHeaders = headers.map((h) => TableHeader.fromState(h));
-                const active = _.findIndex((h) => h.active);
+                const active = prior.findIndex((h) => h.active);
                 if (active >= 0 && active < newHeaders.length) {
                     newHeaders[active].active = true;
                 }
                 return newHeaders;
             }),
         resetToDefault: () =>
-            updateAndSave((_) => {
+            updateAndSave(() => {
                 plugin.data.builder.headers = copy(DEFAULT_HEADERS);
                 return plugin.data.builder.headers.map((h) =>
                     TableHeader.fromState(h)

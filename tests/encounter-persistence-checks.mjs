@@ -165,4 +165,31 @@ export async function runEncounterPersistenceChecks(page, url, check) {
     });
     assert.deepEqual(sync,{setting:false,names:['Clear','Desktop','Laptop'],desktop:'#654321',laptop:'#ABCDEF',cleared:null});
     check('external saves refresh an open session and survive unrelated writes, including colour changes, clears and encounter deletions');
+
+    const rejected = await page.evaluate(async () => {
+        const { SyncedSettings, plugin } = fixture;
+        const before = structuredClone({ ...plugin.data, encounters: { Existing: { name: "Existing" } } });
+        let disk = structuredClone(before);
+        let local = structuredClone(before);
+        let fail = true;
+        const sync = new SyncedSettings(local, {
+            current: () => local, read: async () => structuredClone(disk),
+            apply: next => { local = next; },
+            write: async next => {
+                if (fail) throw new Error("Fixture write failure");
+                disk = structuredClone(next);
+            }
+        });
+        const replacement = ({ encounters }) => ({ encounters: { ...encounters, Existing: { name: "Overwrite" } } });
+        const failed = await sync.reconcile(true, replacement).then(() => false, () => true);
+        const liveAfterFailure = local.encounters.Existing.name;
+        fail = false;
+        local.showBaseColorColumn = false;
+        await sync.reconcile(true);
+        const diskAfterUnrelatedSave = disk.encounters.Existing.name;
+        await sync.reconcile(true, replacement);
+        return { failed, liveAfterFailure, diskAfterUnrelatedSave, retry: disk.encounters.Existing.name, count: Object.keys(disk.encounters).length };
+    });
+    assert.deepEqual(rejected, { failed: true, liveAfterFailure: "Existing", diskAfterUnrelatedSave: "Existing", retry: "Overwrite", count: 1 });
+    check("a failed staged overwrite does not leak into unrelated saves, and a retry writes one encounter");
 }

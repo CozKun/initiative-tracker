@@ -5,8 +5,10 @@ function equal(left: unknown, right: unknown): boolean {
 }
 
 function snapshot(data: InitiativeTrackerData): InitiativeTrackerData {
-    return JSON.parse(JSON.stringify(data));
+    return structuredClone(data);
 }
+
+type StageChange = (data: InitiativeTrackerData) => Partial<InitiativeTrackerData> | undefined;
 
 export class SyncedSettings {
     private baseline: InitiativeTrackerData;
@@ -21,7 +23,7 @@ export class SyncedSettings {
         this.baseline = snapshot(initial);
     }
 
-    reconcile(save: boolean): Promise<void> {
+    reconcile(save: boolean, stage?: StageChange): Promise<void> {
         const operation = this.pending.then(async () => {
             const incoming = await this.host.read() ?? this.baseline;
             const local = this.host.current();
@@ -35,9 +37,10 @@ export class SyncedSettings {
             // coexist with a new encounter, and changing one encounter preserves the others.
             const encounters = new Map(Object.entries(local.encounters));
             const remote = new Map(Object.entries(incoming.encounters));
+            const baseline = new Map(Object.entries(this.baseline.encounters));
             const names = new Set([...encounters.keys(), ...remote.keys()]);
             for (const name of names) {
-                if (!equal(encounters.get(name), this.baseline.encounters[name])) continue;
+                if (!equal(encounters.get(name), baseline.get(name))) continue;
                 if (remote.has(name)) encounters.set(name, remote.get(name));
                 else encounters.delete(name);
             }
@@ -45,11 +48,16 @@ export class SyncedSettings {
             if (!equal(mergedEncounters, local.encounters)) merged.encounters = mergedEncounters;
             this.baseline = snapshot(incoming);
             this.host.apply(merged);
-            if (save && !equal(merged, incoming)) {
-                const saved = snapshot(merged);
+            const change = stage?.(merged);
+            if (stage && !change) return;
+            const next = change ? { ...merged, ...change } : merged;
+            if (save && !equal(next, incoming)) {
+                const saved = snapshot(next);
                 await this.host.write(saved);
                 this.baseline = saved;
             }
+            // Keep uncommitted changes out of the UI and out of subsequent saves.
+            if (change) this.host.apply({ ...this.host.current(), ...change });
         });
         // A failed operation should not prevent later writes or sync notifications.
         this.pending = operation.catch(() => {});

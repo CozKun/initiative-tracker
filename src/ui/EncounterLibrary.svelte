@@ -9,15 +9,16 @@
     export let mode: "save" | "load" = "save";
     export let initialName: string;
     export let getSnapshot: () => InitiativeViewState;
+    export let restore: ((encounter: InitiativeViewState) => void) | undefined = undefined;
 
     const plugin = getContext<InitiativeTracker>("plugin");
     const { data } = tracker;
-    const dispatch = createEventDispatcher<{ cancel: void; saved: string; load: InitiativeViewState }>();
+    const dispatch = createEventDispatcher<{ cancel: void; saved: string }>();
     let encounterName = initialName ?? "";
     let query = "", checking = false, busy = false, error = "", deleting = "";
     $: title = mode === "save" ? "Save encounter" : "Load encounter";
     $: matches = Object.entries($data.encounters).filter(([name]) => name.toLowerCase().includes(query.trim().toLowerCase()))
-        .sort(([a, first], [b, second]) => (second.timestamp ?? 0) - (first.timestamp ?? 0) || a.localeCompare(b));
+        .sort(([a, first], [b, second]) => (second?.timestamp ?? 0) - (first?.timestamp ?? 0) || a.localeCompare(b));
 
     async function save() {
         const trimmed = encounterName.trim();
@@ -25,18 +26,26 @@
         busy = true;
         error = "";
         try {
-            const encounter = getSnapshot();
-            await plugin.onExternalSettingsChange?.();
-            if (Object.prototype.hasOwnProperty.call(plugin.data.encounters, trimmed) && !checking) {
+            const encounter = { ...getSnapshot(), name: trimmed, timestamp: Date.now() };
+            if (!await plugin.saveEncounter(trimmed, encounter, checking)) {
                 checking = true;
                 return;
             }
-            plugin.addEncounter(trimmed, { ...encounter, name: trimmed, timestamp: Date.now() });
-            await plugin.saveSettings();
             dispatch("saved", trimmed);
             dispatch("cancel");
         } catch { error = "Could not save the encounter. Please try again."; }
         finally { busy = false; }
+    }
+
+    function load(encounter: InitiativeViewState) {
+        try {
+            if (!encounter) throw new Error("Empty encounter record");
+            restore?.(encounter);
+            dispatch("cancel");
+        } catch (failure) {
+            console.error("Could not restore the encounter.", failure);
+            error = "Could not restore this encounter. Your current encounter was kept.";
+        }
     }
 
     async function remove(name: string) {
@@ -68,9 +77,9 @@
             {#if error}<p role="alert">{error}</p>{/if}
             {#each matches as [name, encounter] (name)}
                 <div class="saved-row">
-                    <button type="button" disabled={busy} class="saved-encounter" on:click={() => { dispatch('load', encounter); dispatch('cancel'); }}>
+                    <button type="button" disabled={busy} class="saved-encounter" on:click={() => load(encounter)}>
                         <strong>{name}</strong>
-                        <small>{encounter.creatures.length} combatant{encounter.creatures.length === 1 ? '' : 's'}{#if encounter.timestamp} · {new Date(encounter.timestamp).toLocaleDateString()}{/if}</small>
+                        <small>{Array.isArray(encounter?.creatures) ? `${encounter.creatures.length} combatant${encounter.creatures.length === 1 ? '' : 's'}` : 'Unreadable encounter'}{#if encounter?.timestamp} · {new Date(encounter.timestamp).toLocaleDateString()}{/if}</small>
                     </button>
                     {#if deleting === name}
                         <button type="button" disabled={busy} on:click={() => deleting = ''}>Keep</button>

@@ -9,11 +9,11 @@ import {
 } from "svelte/store";
 import { equivalent } from "../../encounter";
 import { sharesInitiative } from "src/utils/shared-initiative";
-import { Events, Platform, TFile } from "obsidian";
+import { Events, Notice, Platform, TFile } from "obsidian";
 import type { UpdateLogMessage } from "src/logger/logger.types";
 import type { Condition } from "src/types/creatures";
 import type { InitiativeTrackerData } from "src/settings/settings.types";
-import type { InitiativeViewState } from "../view.types";
+import { validateEncounterState, type InitiativeViewState } from "../view.types";
 import {
     OVERFLOW_TYPE,
     RESOLVE_TIES,
@@ -66,6 +66,10 @@ function createTracker() {
     const $logFile = writable<TFile | null>();
 
     let _logger: Logger;
+    const logFailure = (error: unknown) => {
+        console.error("Initiative Tracker could not open the combat log.", error);
+        new Notice("Could not open the combat log. The battle is available in the tracker.");
+    };
 
     const $round = writable<number>(1);
     const $state = writable<boolean>(false);
@@ -75,14 +79,15 @@ function createTracker() {
             if (!_logger?.logging) {
                 _logger
                     ?.new({
-                        name: get($name)!,
+                        name: get($name),
                         players: current_order.filter((c) => c.player),
                         creatures: current_order.filter((c) => !c.player),
                         round: get($round)
                     })
                     .then(() => {
                         $logFile.set(_logger.getFile());
-                    });
+                    })
+                    .catch(logFailure);
             } else {
                 _logger?.log(`Combat re-started`);
             }
@@ -106,6 +111,14 @@ function createTracker() {
     let _settings: InitiativeTrackerData | null;
     
     let current_order: Creature[] = [];
+    const tieBreakers = new WeakMap<Creature, number>();
+    const tieBreaker = (creature: Creature) => {
+        const prior = tieBreakers.get(creature);
+        if (prior !== undefined) return prior;
+        const value = Math.random();
+        tieBreakers.set(creature, value);
+        return value;
+    };
     const ordered = derived([creatures, data], ([values, data]) => {
         const sort = [...values];
         sort.sort((a, b) => {
@@ -131,16 +144,13 @@ function createTracker() {
             
             switch (_settings.resolveTies) {
                 case RESOLVE_TIES.random:
-                    return Math.random() < 0.5 ? 1 : -1;
+                    return tieBreaker(a) - tieBreaker(b);
                 case RESOLVE_TIES.playerFirst:
+                    return Number(Boolean(b.player)) - Number(Boolean(a.player));
                 case RESOLVE_TIES.npcFirst:
-                    const aPlayer = a.player ? 1 : 0;
-                    const bPlayer = b.player ? 1 : 0;
-                    if (_settings.resolveTies == RESOLVE_TIES.playerFirst) {
-                        return bPlayer - aPlayer
-                    } else {
-                        return aPlayer - bPlayer
-                    }
+                    return Number(Boolean(a.player)) - Number(Boolean(b.player));
+                default:
+                    return 0;
             }
             
         });
@@ -286,10 +296,15 @@ function createTracker() {
         });
 
     const getEncounterState = (): InitiativeViewState => {
+        const active = get($state);
         return {
-            creatures: get(creatures).map((c) => c.toJSON()),
-            state: get($state),
-            name: get($name)!,
+            creatures: (active ? get(ordered) : get(creatures)).map((creature, index) => {
+                const row = creature.toJSON();
+                if (active) row.manualOrder = index;
+                return row;
+            }),
+            state: active,
+            name: get($name),
             round: get($round),
             logFile: _logger?.getLogFile() ?? null,
             rollHP: false
@@ -336,6 +351,7 @@ function createTracker() {
     ): Creature[] {
         const rolled: Creature[] = [];
         for (let creature of creatures) {
+            tieBreakers.delete(creature);
             if (creature.static && Number.isFinite(creature.initiative)) continue;
             creature.active = false;
             if (
@@ -806,70 +822,62 @@ function createTracker() {
                 return creatures;
             }),
         new: (plugin: InitiativeTracker, state?: InitiativeViewState, { useSavedRoster = false, persist = true } = {}) => {
+            if (state !== undefined) validateEncounterState(state);
+
+            const existingPlayers = get(creatures).filter((creature) => creature.player);
+            let next = existingPlayers;
+            let party = get($party);
+            if (state) {
+                const roster = new Map<string, Creature>();
+                next = state.creatures.flatMap((saved) => {
+                    if (!saved.player) return [Creature.fromJSON(saved, plugin)];
+                    const key = playerIdentity(saved);
+                    if (roster.has(key)) return [];
+                    const existing = useSavedRoster ? undefined : existingPlayers.find((player) => playerIdentity(player) === key);
+                    const restored = existing ?? Creature.fromJSON(saved, plugin);
+                    roster.set(key, restored);
+                    return [restored];
+                });
+                if (useSavedRoster) {
+                    const matchingParty = plugin.data.parties.find((entry) =>
+                        entry.players.length === roster.size && entry.players.every((name) => roster.has(playerIdentity({ name })))
+                    );
+                    party = matchingParty?.name ?? null;
+                } else {
+                    for (const player of [...existingPlayers, ...(party ? plugin.getPlayersForParty(party) : [])]) {
+                        const key = playerIdentity(player);
+                        if (roster.has(key)) continue;
+                        roster.set(key, player);
+                        next.push(player);
+                    }
+                }
+            }
+            if (!state || (!state.state && state.roll)) rollIntiative(plugin, next);
+            if (plugin.canUseDiceRoller && !state?.state && (state?.rollHP ?? plugin.data.rollHP)) {
+                setCreatureHP(next, plugin);
+            }
+            setNumbers(next);
+
             quickHealth.set(null);
             updating.set(new Map());
             updateTarget.set(null);
             updateSession.set(null);
-            update((creatures) => {
-                $round.set(state?.round ?? 1);
-                $state.set(state?.state ?? false);
-                $name.set(state?.name ?? null);
+            $round.set(state?.round ?? 1);
+            $state.set(state?.state ?? false);
+            $name.set(state?.name ?? null);
+            $party.set(party);
+            set(next);
 
-                if (!state?.creatures) {
-                    /**
-                     * New encounter button was clicked, only maintain the players.
-                     */
-                    creatures = creatures.filter((c) => c.player);
-                } else {
-                    const roster = new Map<string, Creature>();
-                    const existingPlayers = creatures.filter((c) => c.player);
-                    const party = get($party);
-                    // Explicit rosters own the state on their saved rows, including colours and exclusions.
-                    creatures = state.creatures.flatMap((saved) => {
-                        if (!saved.player) return [Creature.fromJSON(saved, plugin)];
-                        const key = playerIdentity(saved);
-                        if (roster.has(key)) return [];
-                        const existing = useSavedRoster ? undefined : existingPlayers.find((player) => playerIdentity(player) === key);
-                        const restored = existing ?? Creature.fromJSON(saved, plugin);
-                        roster.set(key, restored);
-                        return [restored];
-                    });
-                    if (useSavedRoster) {
-                        const matchingParty = plugin.data.parties.find((entry) =>
-                            entry.players.length === roster.size && entry.players.every((name) => roster.has(playerIdentity({ name })))
-                        );
-                        $party.set(matchingParty?.name ?? null);
-                    } else {
-                        for (const player of [...existingPlayers, ...(party ? plugin.getPlayersForParty(party) : [])]) {
-                            const key = playerIdentity(player);
-                            if (roster.has(key)) continue;
-                            roster.set(key, player);
-                            creatures.push(player);
-                        }
-                    }
+            if (_logger) {
+                const logger = _logger;
+                $logFile.set(null);
+                logger.reset();
+                if (state?.logFile && !state.newLog) {
+                    logger.new(state.logFile)
+                        .then(() => $logFile.set(logger.getFile()))
+                        .catch(logFailure);
                 }
-                if (!state || state?.roll) {
-                    rollIntiative(plugin, creatures);
-                }
-                setNumbers(creatures);
-                if (
-                    plugin.canUseDiceRoller &&
-                    (state?.rollHP ?? plugin.data.rollHP)
-                ) {
-                    setCreatureHP(creatures, plugin);
-                }
-
-                if (state?.logFile) {
-                    _logger?.new(state.logFile).then(() => {
-                        $logFile.set(_logger.getFile());
-                    });
-                }
-                if (!state || state.newLog) {
-                    if (_logger) _logger.logging = false;
-                    $logFile.set(null);
-                }
-                return creatures;
-            });
+            }
             if (persist) trySave();
         },
         reset: () =>

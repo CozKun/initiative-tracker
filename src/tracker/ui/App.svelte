@@ -19,7 +19,7 @@
     tracker.setData(plugin.data);
     tracker.setLogger(new Logger(plugin));
     if (plugin.data.state) {
-        tracker.new(plugin, plugin.data.state, { useSavedRoster: true, persist: false });
+        plugin.restoreBattle(plugin.data.state, false);
     } else {
         tracker.setParty(plugin.data.defaultParty, plugin);
         tracker.roll(plugin);
@@ -40,7 +40,7 @@
     {#if library}
         <EncounterLibrary mode={library} initialName={$name} getSnapshot={tracker.getEncounterState}
             on:cancel={() => library = null} on:saved={(event) => { $name = event.detail; tracker.updateAndSave(); }}
-            on:load={(event) => tracker.new(plugin, event.detail, {useSavedRoster:true})} />
+            restore={(encounter) => tracker.new(plugin, encounter, {useSavedRoster:true})} />
     {/if}
 </div>
 

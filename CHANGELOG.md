@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. See [standa
 
 ## Coz Initiative Tracker Community Edition
 
+### 13.0.30
+
+* Failed encounter saves keep the draft open for retry and preserve the prior saved entry.
+* Active battle snapshots preserve round, turn, HP and the order of tied initiatives. Unreadable saved encounters leave the current encounter in place.
+* Encounter Builder validates settings files before writing and applies imported filters and headers after a successful save. The bundled schema validator is generated at build time.
+
 ### 13.0.29
 
 * Settings opens directly on the tracker controls. The redundant introductory heading has been removed.

@@ -104,7 +104,12 @@ function createPlayers() {
             }),
         restore: (creatures: CreatureState[], selection?: BuilderPlayerSelection[]) => {
             const roster = creatures.filter((creature) => creature.player);
-            if (selection) {
+            if (selection != null) {
+                if (!Array.isArray(selection) || !selection.every((item) =>
+                    item && typeof item.isPlayer === "boolean" && typeof item.enabled === "boolean" &&
+                    Number.isSafeInteger(item.count) && item.count >= 0 &&
+                    (!item.isPlayer || typeof item.name === "string")
+                )) throw new Error("Invalid saved party selection");
                 set(uniquePlayers(selection.map((item) => ({
                     ...(item.isPlayer ? roster.find((creature) => !creature.builderPlaceholder && creature.name === item.name) : {}),
                     ...item

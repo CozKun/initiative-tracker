@@ -65,11 +65,10 @@ export class API {
         );
     }
     newEncounter(state?: InitiativeViewState) {
-        if (state?.creatures) {
-            state.creatures = state.creatures.map((c) =>
-                Creature.from(c).toJSON()
-            );
-        }
-        this.#tracker.new(this.plugin, state);
+        const encounter = state?.creatures ? {
+            ...state,
+            creatures: state.creatures.map((creature) => ({ ...Creature.from(creature).toJSON(), ...creature }))
+        } : state;
+        this.#tracker.new(this.plugin, encounter);
     }
 }
