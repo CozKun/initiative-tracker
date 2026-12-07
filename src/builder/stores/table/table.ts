@@ -22,33 +22,19 @@ export class TableHeader {
         public type: SortFunctions,
         public func?: string
     ) {}
-    private _func: (a: SRDMonster, b: SRDMonster) => number =
-        this.getSortByType();
-    private getSortByType() {
-        switch (this.type) {
-            case SortFunctions.LOCAL_COMPARE: {
-                return (a: Record<string, any>, b: Record<string, any>) =>
-                    (a[this.field] ?? "").localeCompare(b[this.field] ?? "");
-            }
-            case SortFunctions.CONVERT_FRACTION: {
-                return (a: Record<string, any>, b: Record<string, any>) =>
-                    convertFraction(a[this.field] ?? 0) -
-                    convertFraction(b[this.field] ?? 0);
-            }
-            case SortFunctions.CUSTOM: {
-                return new Function("a", "b", this.func!) as (
-                    a: SRDMonster,
-                    b: SRDMonster
-                ) => number;
-            }
+    public sortAsc(a: SRDMonster, b: SRDMonster) {
+        if (this.type === SortFunctions.CONVERT_FRACTION) {
+            const first = convertFraction(a[this.field] ?? 0);
+            const second = convertFraction(b[this.field] ?? 0);
+            return (Number.isFinite(first) ? first : 0) -
+                (Number.isFinite(second) ? second : 0);
         }
+        // Scripted and unknown legacy types use the linked field's text.
+        return String(a[this.field] ?? "").localeCompare(String(b[this.field] ?? ""));
     }
 
-    public sortAsc(a: SRDMonster, b: SRDMonster) {
-        return this._func(a, b);
-    }
     public sortDesc(a: SRDMonster, b: SRDMonster) {
-        return this._func(b, a);
+        return this.sortAsc(b, a);
     }
 
     public toState(): TableHeaderState {
@@ -56,7 +42,7 @@ export class TableHeader {
             text: this.text,
             field: this.field,
             type: this.type,
-            ...(this.func && this.func.length ? { func: this.func } : {})
+            ...(typeof this.func === "string" ? { func: this.func } : {})
         };
     }
 

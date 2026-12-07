@@ -232,9 +232,10 @@ body {
     justify-content: flex-end;
 }
 
-.initiative-tracker-textarea + .cm-editor {
-    height: 200px;
-    margin-bottom: 1rem;
+.initiative-tracker-saved-sort {
+    width: 100%;
+    min-height: 6rem;
+    font-family: var(--font-monospace);
 }
 
 .initiative-tracker.suggestion-item .name,

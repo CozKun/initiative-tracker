@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file. See [standa
 
 ## Coz Initiative Tracker Community Edition
 
+### 13.0.28
+
+* Bestiary columns support text and number or fraction sorts. Existing scripted columns sort by their linked property's text and keep their original scripts for reference in the column editor.
+* The tracker keeps its workspace placement when the plugin reloads. Trusting a vault with a restored tracker pane reuses that pane.
+* Settings uses Obsidian headings. Tracker icons come from Obsidian, and notices for the bundled filter icons ship with the plugin.
+* Requires Obsidian 1.7.4 or newer.
+
 ### 13.0.27
 
 * The Encounter Builder and Player View use icons built into Obsidian.

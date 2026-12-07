@@ -57,6 +57,35 @@ export async function runBuilderChecks(page, url, out, check) {
         return fixture.get(fixture.createTable(plugin,[])).every(h => h.field !== 'xp');
     }),true);
     check('bestiary XP uses explicit values, preserves zero, falls back to CR, sorts numerically and preserves custom headers');
+    const upgradedColumns = await page.evaluate(() => {
+        const { createTable, get, plugin: host } = fixture;
+        const legacy = { text: 'Legacy rank', field: 'rank', type: 2, func: 'Legacy comparator retained for reference.' };
+        const data = structuredClone(host.data);
+        data.builder.headers = [legacy];
+        data.builder.xpColumnAdded = true;
+        const plugin = { ...host, data, saveSettings() {} };
+        const table = createTable(plugin, [
+            { name: 'Second', rank: 2 },
+            { name: 'Tenth', rank: 10 },
+            { name: 'Fraction', rank: '1/4' }
+        ]);
+        const names = () => get(table.creatures).map(row => row.name);
+        const original = get(table)[0].toState();
+        table.sort(get(table)[0]);
+        const fallback = names();
+        table.setHeadersFromState([{ ...original, type: 1 }]);
+        const reopened = createTable(plugin, get(table.creatures));
+        reopened.sort(get(reopened)[0]);
+        return { original, fallback, numeric: get(reopened.creatures).map(row => row.name),
+            saved: get(reopened)[0].toState() };
+    });
+    assert.deepEqual(upgradedColumns, {
+        original: { text: 'Legacy rank', field: 'rank', type: 2, func: 'Legacy comparator retained for reference.' },
+        fallback: ['Fraction', 'Tenth', 'Second'],
+        numeric: ['Fraction', 'Second', 'Tenth'],
+        saved: { text: 'Legacy rank', field: 'rank', type: 1, func: 'Legacy comparator retained for reference.' }
+    });
+    check('legacy bestiary columns sort as text and retain their saved script after choosing a numeric sort');
     await page.getByRole('button',{name:'Add Goblin from bestiary',exact:true}).click();
     await page.getByRole('button',{name:'Add another Goblin',exact:true}).click();
     assert.equal(await page.locator('.encounter-creature-card').count(),1);

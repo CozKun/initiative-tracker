@@ -14,12 +14,13 @@ export interface BuilderState {
 export enum SortFunctions {
     LOCAL_COMPARE,
     CONVERT_FRACTION,
-    CUSTOM
+    LEGACY_CUSTOM // Persisted value 2 from releases with scripted sorting.
 }
 export type TableHeaderState = {
     text: string;
     field: string;
     type: SortFunctions;
+    /** Legacy user-authored text retained for reference. */
     func?: string;
 };
 export interface BuilderPartyPlayer {

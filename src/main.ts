@@ -15,8 +15,7 @@ import {
     Conditions,
     CREATURE_TRACKER_VIEW,
     DEFAULT_SETTINGS,
-    INITIATIVE_TRACKER_VIEW,
-    registerIcons
+    INITIATIVE_TRACKER_VIEW
 } from "./utils";
 
 import { PLAYER_VIEW_VIEW } from "./utils/constants";
@@ -224,8 +223,10 @@ export default class InitiativeTracker extends Plugin {
     }
 
     async onload() {
-        registerIcons();
-
+        // On first trust, Obsidian may be replacing a restored placeholder
+        // while the newly enabled plugin registers its view factory.
+        const workspace = this.app.workspace;
+        const hadRestoredTracker = workspace.getLeavesOfType(INITIATIVE_TRACKER_VIEW).length > 0;
         await this.loadSettings();
 
         this.setBuilderIcon();
@@ -399,7 +400,7 @@ export default class InitiativeTracker extends Plugin {
         );
 
         this.app.workspace.onLayoutReady(async () => {
-            this.addTrackerView();
+            if (!hadRestoredTracker) await this.addTrackerView();
             //Update players from < 7.2
             for (const player of this.data.players) {
                 if (player.path) continue;
@@ -622,11 +623,6 @@ export default class InitiativeTracker extends Plugin {
 
     async onunload() {
         await this.saveSettings();
-
-        this.app.workspace.detachLeavesOfType(INITIATIVE_TRACKER_VIEW);
-        this.app.workspace.detachLeavesOfType(PLAYER_VIEW_VIEW);
-        this.app.workspace.detachLeavesOfType(CREATURE_TRACKER_VIEW);
-        this.app.workspace.detachLeavesOfType(BUILDER_VIEW);
 
         this.app.workspace.trigger("initiative-tracker:unloaded");
         console.log("Initiative Tracker unloaded");

@@ -12,7 +12,7 @@ This edition builds on the work of **Jeremy Valentine (Javalent)** and the **Obs
 * [Original documentation](https://plugins.javalent.com/it) — useful for shared features; Community Edition controls may differ.
 * [Support Jeremy's work](https://www.buymeacoffee.com/valentine195)
 
-This is an independently maintained fork, not an official release or endorsement from the original maintainers. Please report Community Edition issues **in this repository**. The original [GNU GPL v3 licence](LICENSE) is retained.
+This is an independently maintained fork, not an official release or endorsement from the original maintainers. Please report Community Edition issues **in this repository**. The original [GNU GPL v3 licence](LICENSE) is retained. Tracker controls use Obsidian’s built-in icons. [Third-party notices](THIRD-PARTY-NOTICES.txt) cover the artwork bundled with the bestiary filter.
 
 ## What Community Edition adds
 
@@ -31,6 +31,8 @@ This is an independently maintained fork, not an official release or endorsement
 * **Visible XP:** a sortable bestiary XP column, XP per creature and group totals make encounters easier to compare.
 * **Refreshed party controls:** choose a saved party, include or exclude named characters, and add groups for planning. Choose whether an unnamed group should also create temporary players in the tracker.
 * **Consistent headings and tooltips:** explanatory help stays on relevant controls, with styling that follows the active theme.
+
+Bestiary columns can sort by text or number, including fractions. Older scripted columns sort by their linked property's text. Their saved scripts remain visible in the column editor for reference.
 
 See the [changelog](CHANGELOG.md) for the full history. Release numbering continues the upstream version line.
 
@@ -52,9 +54,9 @@ The 13.0.24 beta passed targeted checks in desktop Obsidian and on an Android ta
 
 Community Edition is distributed through **GitHub Releases**. It is **not listed in Obsidian's Community plugins directory**; installing the directory's original Initiative Tracker does not install this fork.
 
-Requires **Obsidian 1.7.2 or newer**.
+Requires **Obsidian 1.7.4 or newer**.
 
-1. Download **`coz-initiative-tracker-13.0.26.zip`** from [Community Edition releases](https://github.com/CozKun/initiative-tracker/releases). Use the named plugin ZIP.
+1. Open [the latest Community Edition release](https://github.com/CozKun/initiative-tracker/releases/latest). Under **Assets**, download the plugin ZIP named `coz-initiative-tracker-<version>.zip`.
 2. Close Obsidian. Open your vault's `.obsidian/plugins/` folder; create `plugins` if necessary. Your file manager may hide `.obsidian`.
 3. Extract the ZIP into `plugins`. The final layout must contain:
 
@@ -76,7 +78,7 @@ Requires **Obsidian 1.7.2 or newer**.
 
 Close Obsidian and replace `main.js`, `manifest.json` and `styles.css` with the new release files. **Keep `data.json`**: it contains your settings and saved state. Back up the plugin folder before updating. Updates are manual for now.
 
-The stable plugin ID remains `coz-initiative-tracker`, so existing private Community Edition installations update in place even though the displayed name has changed.
+Community Edition upgrades in place in the `coz-initiative-tracker` folder.
 
 The original plugin, Community Edition and the beta use separate folders and settings. Disable the original and beta before enabling this release: they share view types and encounter-block handling, so running several editions together can conflict. Installation does not automatically migrate their settings or encounters.
 

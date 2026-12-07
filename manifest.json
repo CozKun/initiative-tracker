@@ -1,8 +1,8 @@
 {
     "id": "coz-initiative-tracker",
     "name": "Initiative Tracker Community Edition",
-    "version": "13.0.27",
-    "minAppVersion": "1.7.2",
+    "version": "13.0.28",
+    "minAppVersion": "1.7.4",
     "author": "Coz",
     "description": "Run tabletop combat and build encounters with touch-friendly HP and initiative controls, party management, and Mini Colour Indicators.",
     "authorUrl": "https://github.com/CozKun",

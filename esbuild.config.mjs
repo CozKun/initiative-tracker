@@ -1,4 +1,5 @@
 import esbuild from "esbuild";
+import { readFile } from "node:fs/promises";
 import sveltePlugin from "esbuild-svelte";
 import sveltePreprocess from "svelte-preprocess";
 import process from "process";
@@ -13,6 +14,8 @@ if you want to view the source, please visit the github repository of this plugi
 */
 `;
 
+// Individual release assets are installed without the ZIP's notice file.
+const notices = await readFile(new URL("./THIRD-PARTY-NOTICES.txt", import.meta.url), "utf8");
 const prod = process.argv[2] === "production";
 
 const dir = prod ? "./" : process.env.OUTDIR;
@@ -21,6 +24,7 @@ const parameters = {
     banner: {
         js: banner
     },
+    footer: { js: `/*\n${notices.trim()}\n*/` },
     entryPoints: ["src/main.ts", "src/styles.css"],
     bundle: true,
     external: ["obsidian", "electron", ...builtins],
