@@ -37,7 +37,11 @@ const parameters = {
     plugins: [
         sveltePlugin({
             compilerOptions: { css: "injected" },
-            preprocess: sveltePreprocess(),
+            preprocess: [
+                // Svelte preserves carriage returns in generated template text.
+                { markup: ({ content }) => ({ code: content.replaceAll("\r\n", "\n") }) },
+                sveltePreprocess()
+            ],
             filterWarnings: (warning) => {
                 if (warning.code.toLowerCase().startsWith("a11y-")) {
                     return false;

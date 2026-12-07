@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. See [standa
 
 ## Coz Initiative Tracker Community Edition
 
+### 13.0.29
+
+* Settings opens directly on the tracker controls. The redundant introductory heading has been removed.
+* Production builds generate the same JavaScript from LF and CRLF Svelte sources.
+
 ### 13.0.28
 
 * Bestiary columns support text and number or fraction sorts. Existing scripted columns sort by their linked property's text and keep their original scripts for reference in the column editor.

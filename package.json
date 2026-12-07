@@ -1,6 +1,6 @@
 {
     "name": "coz-initiative-tracker",
-    "version": "13.0.28",
+    "version": "13.0.29",
     "description": "Community Edition of Initiative Tracker for Obsidian, focused on in-person tabletop play.",
     "types": "./dist/index.d.ts",
     "scripts": {

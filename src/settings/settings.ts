@@ -122,7 +122,6 @@ export default class InitiativeTrackerSettings extends PluginSettingTab {
 
     private _displayBase(containerEl: HTMLDivElement) {
         containerEl.empty();
-        new Setting(containerEl).setName("General").setHeading();
         new Setting(containerEl)
             .setName("Display Beginner Tips")
             .setDesc(
