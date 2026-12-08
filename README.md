@@ -1,8 +1,13 @@
 # Initiative Tracker — Community Edition
 
-A community fork of Initiative Tracker for **[Obsidian](https://obsidian.md)**, maintained by **[Coz](https://github.com/CozKun)** and focused on running combat at the table: quick HP changes, clearer encounter planning and colour indicators for telling your miniatures apart.
+> [!IMPORTANT]
+> **Community Edition has been retired.** Its improvements are now in the official **Initiative Tracker 13.1.0**. Use the official project for new installs, development and issues. [Install Initiative Tracker](https://community.obsidian.md/plugins/initiative-tracker) · [Official repository](https://github.com/Obsidian-TTRPG-Community/initiative-tracker) · [Report an issue](https://github.com/Obsidian-TTRPG-Community/initiative-tracker/issues)
+>
+> **Moving an existing game?** Install Initiative Tracker 13.1.0 or later, disable both editions and quit Obsidian. Back up each edition’s existing `data.json` separately before copying. The copy replaces the destination’s saved data. Reopen Obsidian with only the official tracker enabled. If BRAT tracks Community Edition, remove this repository from BRAT’s update list once you’ve verified the move. [Migration steps](https://github.com/Obsidian-TTRPG-Community/initiative-tracker/blob/13.1.0/README.md#switching-from-community-edition)
 
-**[Download the latest release](https://github.com/CozKun/initiative-tracker/releases/latest)** · **[Changelog](CHANGELOG.md)** · **[Report an issue](https://github.com/CozKun/initiative-tracker/issues)**
+A community fork of Initiative Tracker for **[Obsidian](https://obsidian.md)**, previously maintained by **[Coz](https://github.com/CozKun)** and focused on running combat at the table: quick HP changes, clearer encounter planning and colour indicators for telling your miniatures apart.
+
+**[Community Edition 13.0.30 downloads](https://github.com/CozKun/initiative-tracker-community-edition/releases/tag/13.0.30)** · **[Community Edition changelog](CHANGELOG.md)**
 
 ## Credit where it belongs
 
@@ -11,7 +16,7 @@ This edition builds on the work of **Jeremy Valentine (Javalent)** and the **Obs
 * [Original Initiative Tracker repository](https://github.com/Obsidian-TTRPG-Community/initiative-tracker)
 * [Original documentation](https://plugins.javalent.com/it) — useful for shared features; Community Edition controls may differ.
 
-This is an independently maintained fork, not an official release or endorsement from the original maintainers. Please report Community Edition issues **in this repository**. The original [GNU GPL v3 licence](LICENSE) is retained. Tracker controls use Obsidian’s built-in icons. [Third-party notices](THIRD-PARTY-NOTICES.txt) cover the artwork bundled with the bestiary filter.
+The original [GNU GPL v3 licence](LICENSE) is retained. Tracker controls use Obsidian’s built-in icons. [Third-party notices](THIRD-PARTY-NOTICES.txt) cover the artwork bundled with the bestiary filter.
 
 ## What Community Edition adds
 
@@ -49,13 +54,13 @@ Automated tests cover switching between all six calculators, reference encounter
 
 The 13.0.24 beta passed targeted checks in desktop Obsidian and on an Android tablet. Automated checks exercise narrow layouts, touch controls and keyboard viewport changes. Native iOS and iPadOS coverage is still open.
 
-## Install manually
+## Installing a historical build manually
 
-Community Edition has its own [Obsidian directory listing](https://community.obsidian.md/plugins/coz-initiative-tracker). Use **GitHub Releases** for installation while the listing reaches the in-app catalogue. Search for **Initiative Tracker Community Edition** to identify this fork.
+These steps document the archived Community Edition build. Use the [official Initiative Tracker listing](https://community.obsidian.md/plugins/initiative-tracker) for current installs.
 
 Requires **Obsidian 1.7.4 or newer**.
 
-1. Open [the latest Community Edition release](https://github.com/CozKun/initiative-tracker/releases/latest). Under **Assets**, download the plugin ZIP named `coz-initiative-tracker-<version>.zip`.
+1. Open the [archived Community Edition release](https://github.com/CozKun/initiative-tracker-community-edition/releases/tag/13.0.30). Under **Assets**, download the plugin ZIP named `coz-initiative-tracker-<version>.zip`.
 2. Close Obsidian. Open your vault's `.obsidian/plugins/` folder; create `plugins` if necessary. Your file manager may hide `.obsidian`.
 3. Extract the ZIP into `plugins`. The final layout must contain:
 
@@ -73,15 +78,9 @@ Requires **Obsidian 1.7.4 or newer**.
 4. Reopen Obsidian. In **Settings → Community plugins**, turn off Restricted mode if necessary, then enable **Initiative Tracker Community Edition**.
 5. Open the command palette and choose **Open Initiative Tracker** or **Open Encounter Builder** under this plugin.
 
-### Updating or switching editions
+### Saved data
 
-Close Obsidian and replace `main.js`, `manifest.json` and `styles.css` with the new release files. **Keep `data.json`**: it contains your settings and saved state. Back up the plugin folder before updating. Updates are manual for now.
-
-Community Edition upgrades in place in the `coz-initiative-tracker` folder.
-
-The original plugin, Community Edition and the beta use separate folders and settings. Disable the original and beta before enabling this release: they share view types and encounter-block handling, so running several editions together can conflict. Installation does not automatically migrate their settings or encounters.
-
-To carry beta settings and encounters over, back up both plugin folders, close Obsidian, then copy the beta's `data.json` into `coz-initiative-tracker`. This replaces the stable edition's existing saved state.
+Keep `data.json` when restoring an archived Community Edition build. To continue the game in Initiative Tracker, use the [official migration steps](https://github.com/Obsidian-TTRPG-Community/initiative-tracker/blob/13.1.0/README.md#switching-from-community-edition).
 
 ## Getting started
 
@@ -103,9 +102,9 @@ Use creature names available in your bestiary. [Fantasy Statblocks](https://gith
 
 ## Feedback and development
 
-[Open an issue here](https://github.com/CozKun/initiative-tracker/issues) with your plugin version, Obsidian version, theme and reproduction steps. Screenshots are useful for layout issues.
+Report bugs and contribute through the official project. [Issue tracker](https://github.com/Obsidian-TTRPG-Community/initiative-tracker/issues) · [Source](https://github.com/Obsidian-TTRPG-Community/initiative-tracker)
 
-To build from source with Node.js 20 and npm:
+To rebuild this archived source, use Node.js 20 and npm.
 
 ```sh
 npm ci
